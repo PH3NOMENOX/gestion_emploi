@@ -182,6 +182,19 @@
                         <a href="{{ route('historique.index') }}" class="block px-2.5 sm:px-3 py-2 rounded-xl text-sm sm:text-[0.9375rem] transition {{ request()->routeIs('historique.*') ? 'sidebar-active' : 'sidebar-link' }}">
                             <i class="bi bi-clock-history me-2 small"></i>Historique
                         </a>
+                        @elseif(auth()->user()->role === 'formateur')
+                        <a href="{{ route('portail.dashboard') }}" class="block px-2.5 sm:px-3 py-2 rounded-xl text-sm sm:text-[0.9375rem] transition {{ request()->routeIs('portail.dashboard') ? 'sidebar-active' : 'sidebar-link' }}">
+                            <i class="bi bi-grid-1x2-fill me-2 small"></i>Accueil
+                        </a>
+                        <a href="{{ route('portail.calendrier') }}" class="block px-2.5 sm:px-3 py-2 rounded-xl text-sm sm:text-[0.9375rem] transition {{ request()->routeIs('portail.calendrier') ? 'sidebar-active' : 'sidebar-link' }}">
+                            <i class="bi bi-calendar3 me-2 small"></i>Mon calendrier
+                        </a>
+                        <a href="{{ route('portail.seances') }}" class="block px-2.5 sm:px-3 py-2 rounded-xl text-sm sm:text-[0.9375rem] transition {{ request()->routeIs('portail.seances') ? 'sidebar-active' : 'sidebar-link' }}">
+                            <i class="bi bi-journal-bookmark-fill me-2 small"></i>Mes séances
+                        </a>
+                        <a href="{{ route('profile.edit') }}" class="block px-2.5 sm:px-3 py-2 rounded-xl text-sm sm:text-[0.9375rem] transition {{ request()->routeIs('profile.*') ? 'sidebar-active' : 'sidebar-link' }}">
+                            <i class="bi bi-person-gear me-2 small"></i>Mon profil
+                        </a>
                         @endif
                     </nav>
                 </div>
@@ -216,8 +229,12 @@
                     >
                         <i class="bi bi-list text-lg" id="sidebarToggleIcon" aria-hidden="true"></i>
                     </button>
-                    <span class="truncate text-sm font-semibold tracking-tight lg:hidden" style="color: var(--text-primary);">GECMC</span>
-                    <span class="hidden truncate text-xs font-medium lg:inline" style="color: var(--text-muted);">Menu latéral</span>
+                    <span class="truncate text-sm font-semibold tracking-tight lg:hidden" style="color: var(--text-primary);">
+                        @if(auth()->user()->role === 'formateur')Portail formateur@else GECMC @endif
+                    </span>
+                    <span class="hidden truncate text-xs font-medium lg:inline" style="color: var(--text-muted);">
+                        @if(auth()->user()->role === 'formateur')Espace formateur@else Menu latéral @endif
+                    </span>
                 </header>
                 <div class="app-page-shell flex-1">
                     {{ $slot }}

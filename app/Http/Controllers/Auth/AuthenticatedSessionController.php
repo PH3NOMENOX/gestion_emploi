@@ -27,7 +27,13 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
-        
+
+        $user = $request->user();
+
+        if ($user->role === 'formateur') {
+            return redirect()->intended(route('portail.dashboard', absolute: false));
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

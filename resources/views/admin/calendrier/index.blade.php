@@ -236,7 +236,7 @@
                         <i class="bi bi-layers-half me-2"></i>Dupliquer
                     </button>
                     @endif
-                    <a href="{{ route('calendrier.export', request()->query()) }}" target="_blank" class="btn btn-modern {{ auth()->user()->role === 'admin' ? 'w-25' : 'w-75' }} rounded-4 fw-bold" style="padding: 0.75rem; background: linear-gradient(135deg, #e74c3c, #c0392b); border: none;">
+                    <a href="{{ route(auth()->user()->role === 'formateur' ? 'portail.calendrier.export' : 'calendrier.export', request()->query()) }}" target="_blank" class="btn btn-modern {{ auth()->user()->role === 'admin' ? 'w-25' : 'w-75' }} rounded-4 fw-bold" style="padding: 0.75rem; background: linear-gradient(135deg, #e74c3c, #c0392b); border: none;">
                         <i class="bi bi-file-earmark-pdf"></i>
                     </a>
                 </div>
