@@ -128,22 +128,37 @@
             [data-bs-theme="light"] .table-hover tbody tr:hover {
                 background-color: rgba(34, 153, 173, 0.05) !important;
             }
+
+            /*
+             | Menu latéral : s’applique même sans rebuild Vite (app.css).
+             | — conteneur aside : pas d’arrondi sur tout le panneau
+             | — liens / logo / boutons bas : coins arrondis (équivalent rounded-xl)
+             */
+            aside#appSidebar.island-sidebar {
+                border-radius: 0 !important;
+            }
+
+            aside#appSidebar nav a,
+            aside#appSidebar .sidebar-logo-container,
+            aside#appSidebar button.sidebar-link {
+                border-radius: 0.75rem !important;
+            }
         </style>
     </head>
     <body class="font-sans antialiased app-layout-root">
-        <div class="min-h-[100dvh] min-h-screen flex min-w-0 relative">
+        <div class="min-h-[100dvh] min-h-screen flex min-w-0 relative items-stretch">
             <div id="sidebarBackdrop" class="lg:hidden" aria-hidden="true"></div>
 
             <!-- Sidebar -->
             <aside
                 id="appSidebar"
-                class="island-sidebar flex flex-col justify-between shrink-0
-                    fixed z-[100] top-14 bottom-2 left-2 w-[14.5rem] sm:w-56
+                class="island-sidebar flex flex-col justify-between shrink-0 self-stretch
+                    fixed z-[100] top-0 bottom-0 left-0 w-[14.5rem] sm:w-56
                     transition-transform duration-300 ease-out
                     -translate-x-full
                     lg:relative lg:z-auto lg:inset-auto lg:top-auto lg:bottom-auto lg:left-auto lg:translate-x-0 lg:transform-none
                     lg:transition-[width,opacity,margin,padding,border-width] lg:duration-300
-                    lg:w-60 lg:my-2 lg:ml-3"
+                    lg:w-60 lg:m-0"
                 aria-label="Navigation principale"
             >
                 <div class="p-3 sm:p-4">
@@ -230,10 +245,18 @@
                         <i class="bi bi-list text-lg" id="sidebarToggleIcon" aria-hidden="true"></i>
                     </button>
                     <span class="truncate text-sm font-semibold tracking-tight lg:hidden" style="color: var(--text-primary);">
-                        @if(auth()->user()->role === 'formateur')Portail formateur@else GECMC @endif
+                        @if(auth()->user()->role === 'formateur')
+                            Portail formateur
+                        @else
+                            GECMC
+                        @endif
                     </span>
                     <span class="hidden truncate text-xs font-medium lg:inline" style="color: var(--text-muted);">
-                        @if(auth()->user()->role === 'formateur')Espace formateur@else Menu latéral @endif
+                        @if(auth()->user()->role === 'formateur')
+                            Espace formateur
+                        @else
+                            Menu latéral
+                        @endif
                     </span>
                 </header>
                 <div class="app-page-shell flex-1">

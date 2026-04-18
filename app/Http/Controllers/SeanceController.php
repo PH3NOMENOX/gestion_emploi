@@ -6,6 +6,9 @@ use App\Models\Seance;
 use App\Models\Groupe;
 use App\Models\Formateur;
 use App\Models\Salle;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class SeanceController extends Controller
@@ -27,6 +30,10 @@ class SeanceController extends Controller
             'salle_id' => 'required|exists:salles,id',
             'date_seance' => 'required|date',
             'creneau' => 'required|string',
+            'from_calendrier' => 'nullable|boolean',
+            'cal_filiere_id' => 'nullable|integer|exists:filieres,id',
+            'cal_groupe_id' => 'nullable|integer|exists:groupes,id',
+            'cal_formateur_id' => 'nullable|integer|exists:formateurs,id',
         ]);
 
         $times = explode('-', $request->creneau);
@@ -74,7 +81,49 @@ class SeanceController extends Controller
             'heure_fin' => $heure_fin,
         ]);
 
-        return redirect()->back()->with('success', 'Séance planifiée avec succès.');
+        return $this->redirectAfterSeanceMutation($request, 'Séance planifiée avec succès.');
+    }
+
+    /**
+     * Vérification AJAX : salle déjà réservée sur la date et le créneau choisis.
+     */
+    public function checkSalleOccupation(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'salle_id' => 'required|exists:salles,id',
+            'date_seance' => 'required|date',
+            'creneau' => 'required|string',
+            'except_seance_id' => 'nullable|integer|exists:seances,id',
+        ]);
+
+        $times = explode('-', $validated['creneau']);
+        if (count($times) < 2) {
+            return response()->json(['occupied' => false]);
+        }
+
+        $heure_debut = $times[0].':00';
+
+        $query = Seance::where('salle_id', $validated['salle_id'])
+            ->where('date_seance', $validated['date_seance'])
+            ->where('heure_debut', $heure_debut);
+
+        if (! empty($validated['except_seance_id'])) {
+            $query->where('id', '!=', $validated['except_seance_id']);
+        }
+
+        if (! $query->exists()) {
+            return response()->json(['occupied' => false]);
+        }
+
+        $salle = Salle::find((int) $validated['salle_id']);
+        $code = $salle?->code ?? '';
+
+        return response()->json([
+            'occupied' => true,
+            'message' => $code !== ''
+                ? "La salle « {$code} » est déjà occupée sur ce créneau (autre groupe / formateur)."
+                : 'Cette salle est déjà réservée sur ce créneau.',
+        ]);
     }
 
     public function update(Request $request, Seance $seance)
@@ -85,6 +134,10 @@ class SeanceController extends Controller
             'salle_id' => 'required|exists:salles,id',
             'date_seance' => 'required|date',
             'creneau' => 'required|string',
+            'from_calendrier' => 'nullable|boolean',
+            'cal_filiere_id' => 'nullable|integer|exists:filieres,id',
+            'cal_groupe_id' => 'nullable|integer|exists:groupes,id',
+            'cal_formateur_id' => 'nullable|integer|exists:formateurs,id',
         ]);
 
         $times = explode('-', $request->creneau);
@@ -117,7 +170,34 @@ class SeanceController extends Controller
             'heure_fin' => $heure_fin,
         ]);
 
-        return redirect()->back()->with('success', 'Séance modifiée avec succès.');
+        return $this->redirectAfterSeanceMutation($request, 'Séance modifiée avec succès.');
+    }
+
+    /**
+     * Après création / modification depuis le calendrier, ramener l’admin sur la semaine
+     * qui contient la date de la séance (sinon redirect()->back() peut perdre ?week=…).
+     */
+    private function redirectAfterSeanceMutation(Request $request, string $successMessage): RedirectResponse
+    {
+        if ($request->boolean('from_calendrier') && auth()->user()?->role === 'admin') {
+            $weekStart = Carbon::parse($request->date_seance)
+                ->startOfWeek(Carbon::MONDAY)
+                ->format('Y-m-d');
+
+            $query = array_filter(
+                [
+                    'week' => $weekStart,
+                    'filiere_id' => $request->input('cal_filiere_id'),
+                    'groupe_id' => $request->input('cal_groupe_id'),
+                    'formateur_id' => $request->input('cal_formateur_id'),
+                ],
+                fn ($v) => $v !== null && $v !== ''
+            );
+
+            return redirect()->route('calendrier.index', $query)->with('success', $successMessage);
+        }
+
+        return redirect()->back()->with('success', $successMessage);
     }
 
     public function destroy(Seance $seance)

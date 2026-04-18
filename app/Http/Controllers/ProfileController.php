@@ -16,8 +16,14 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+        $formateur = null;
+        if ($request->user()->role === 'formateur') {
+            $formateur = $request->user()->formateur()->with('preferredSalle')->first();
+        }
+
         return view('profile.edit', [
             'user' => $request->user(),
+            'formateur' => $formateur,
         ]);
     }
 

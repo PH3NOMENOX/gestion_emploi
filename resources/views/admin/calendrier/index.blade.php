@@ -169,7 +169,19 @@
     </style>
 
     <div class="advanced-calendar-wrapper w-100">
-        
+        @php
+            $calIndexRoute = auth()->user()->role === 'formateur' ? 'portail.calendrier' : 'calendrier.index';
+            $calExportRoute = auth()->user()->role === 'formateur' ? 'portail.calendrier.export' : 'calendrier.export';
+            // Toujours passer la même semaine que la grille ($requestedDate) : request()->query() peut omettre ?week= si absent de l’URL.
+            $pdfExportQuery = array_filter([
+                'week' => $requestedDate,
+                'filiere_id' => request('filiere_id'),
+                'groupe_id' => request('groupe_id'),
+                'formateur_id' => request('formateur_id'),
+                'salle_id' => request('salle_id'),
+            ], fn ($v) => $v !== null && $v !== '');
+        @endphp
+
         <!-- En-tête et Filtres -->
         <div class="glass-filter-bar mb-5">
         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -177,13 +189,13 @@
                 
                 <!-- Week Navigation -->
                 <div class="d-flex align-items-center gap-3">
-                    <a href="{{ route('calendrier.index', array_merge(request()->query(), ['week' => $prevWeek])) }}" class="btn btn-outline-secondary rounded-circle" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                    <a href="{{ route($calIndexRoute, array_merge(request()->query(), ['week' => $prevWeek])) }}" class="btn btn-outline-secondary rounded-circle" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
                         <i class="bi bi-chevron-left"></i>
                     </a>
                     <div class="fw-bold fs-5 px-4 py-2 rounded-pill shadow-sm" style="background: var(--bg-darker); color: var(--text-primary); border: 1px solid var(--border-color);">
                         {{ $currentWeekLabel }}
                     </div>
-                    <a href="{{ route('calendrier.index', array_merge(request()->query(), ['week' => $nextWeek])) }}" class="btn btn-outline-secondary rounded-circle" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                    <a href="{{ route($calIndexRoute, array_merge(request()->query(), ['week' => $nextWeek])) }}" class="btn btn-outline-secondary rounded-circle" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
                         <i class="bi bi-chevron-right"></i>
                     </a>
                 </div>
@@ -193,9 +205,9 @@
                 </div>
             </div>
             
-            <form action="{{ route('calendrier.index') }}" method="GET" id="filterForm" class="row g-4 align-items-end">
+            <form action="{{ route($calIndexRoute) }}" method="GET" id="filterForm" class="row g-4 align-items-end">
                 <input type="hidden" name="week" value="{{ $requestedDate }}">
-                <div class="col-md-3">
+                <div class="@if(auth()->user()->role === 'formateur') col-md-4 @else col-md-3 @endif">
                     <label class="form-label text-muted small text-uppercase fw-bold"><i class="bi bi-diagram-3 me-2"></i>Filière</label>
                     <select name="filiere_id" class="form-select modern-select" id="filiereSelect">
                         <option value="">Toutes les filières</option>
@@ -205,7 +217,7 @@
                     </select>
                 </div>
                 
-                <div class="col-md-3">
+                <div class="@if(auth()->user()->role === 'formateur') col-md-4 @else col-md-3 @endif">
                     <label class="form-label text-muted small text-uppercase fw-bold"><i class="bi bi-people me-2"></i>Groupe</label>
                     <select name="groupe_id" class="form-select modern-select" id="groupeSelect">
                         <option value="">Tous les groupes</option>
@@ -217,6 +229,7 @@
                     </select>
                 </div>
 
+                @unless(auth()->user()->role === 'formateur')
                 <div class="col-md-3">
                     <label class="form-label text-muted small text-uppercase fw-bold"><i class="bi bi-person-badge me-2"></i>Formateur</label>
                     <select name="formateur_id" class="form-select modern-select" id="formateurSelect">
@@ -226,9 +239,10 @@
                         @endforeach
                     </select>
                 </div>
+                @endunless
 
-                <div class="col-md-3 d-flex justify-content-end gap-2">
-                    <a href="{{ route('calendrier.index') }}" class="btn btn-outline-secondary w-25 rounded-4 fw-bold" title="Réinitialiser" style="padding: 0.75rem;">
+                <div class="@if(auth()->user()->role === 'formateur') col-md-4 @else col-md-3 @endif d-flex justify-content-end gap-2">
+                    <a href="{{ route($calIndexRoute) }}" class="btn btn-outline-secondary @if(auth()->user()->role === 'formateur') w-50 @else w-25 @endif rounded-4 fw-bold" title="Réinitialiser" style="padding: 0.75rem;">
                         <i class="bi bi-arrow-clockwise"></i>
                     </a>
                     @if(auth()->user()->role === 'admin')
@@ -236,12 +250,167 @@
                         <i class="bi bi-layers-half me-2"></i>Dupliquer
                     </button>
                     @endif
-                    <a href="{{ route(auth()->user()->role === 'formateur' ? 'portail.calendrier.export' : 'calendrier.export', request()->query()) }}" target="_blank" class="btn btn-modern {{ auth()->user()->role === 'admin' ? 'w-25' : 'w-75' }} rounded-4 fw-bold" style="padding: 0.75rem; background: linear-gradient(135deg, #e74c3c, #c0392b); border: none;">
+                    <a href="{{ route($calExportRoute, $pdfExportQuery) }}" target="_blank" class="btn btn-modern {{ auth()->user()->role === 'admin' ? 'w-25' : 'w-75' }} rounded-4 fw-bold" style="padding: 0.75rem; background: linear-gradient(135deg, #e74c3c, #c0392b); border: none;">
                         <i class="bi bi-file-earmark-pdf"></i>
                     </a>
                 </div>
             </form>
         </div>
+
+        @if(auth()->user()->role === 'admin')
+        @php
+            $anneeLabels = [
+                '1ere annee' => '1ʳᵉ année',
+                '2eme annee' => '2ᵉ année',
+            ];
+        @endphp
+        <div class="export-multi-pdf-card">
+            <header class="export-multi-pdf-card__intro position-relative" style="z-index: 1;">
+                <div class="export-multi-pdf-card__intro-top">
+                    <div class="export-multi-pdf-card__icon" aria-hidden="true">
+                        <i class="bi bi-collection"></i>
+                    </div>
+                    <div class="export-multi-pdf-card__intro-text min-w-0">
+                        <h3 class="export-multi-pdf-card__title text-white mb-2 mb-lg-1">Export PDF — plusieurs groupes</h3>
+                        <span class="export-multi-pdf-card__badge"><i class="bi bi-diagram-3-fill"></i> Par filière &amp; niveau</span>
+                    </div>
+                </div>
+                <p class="export-multi-pdf-card__help text-muted mb-0">
+                    Regroupement par <strong class="text-light">filière</strong> puis <strong class="text-light">1ʳᵉ / 2ᵉ année</strong> (comme des groupes par niveau). Raccourcis pour cocher une filière ou un niveau, puis <strong class="text-light">Exporter la sélection</strong> — un PDF, une page par groupe, <strong class="text-light">semaine affichée</strong>.
+                </p>
+            </header>
+
+            <form action="{{ route('calendrier.export-multiple') }}" method="POST" target="_blank" id="exportMultiPdfForm" class="export-multi-pdf-card__form position-relative" style="z-index: 1;">
+                @csrf
+                <input type="hidden" name="week" value="{{ $requestedDate }}">
+                <div class="row export-multi-pdf-card__main-row g-3 g-lg-4 align-items-stretch">
+                    <div class="col-12 col-lg-8 export-multi-pdf-card__col-list">
+                        <div class="export-multi-pdf-card__toolbar">
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill export-multi-pdf-card__toolbar-btn" data-export-bulk="all">
+                                <i class="bi bi-check2-square me-1"></i>Tout sélectionner
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill export-multi-pdf-card__toolbar-btn" data-export-bulk="none">
+                                <i class="bi bi-square me-1"></i>Tout désélectionner
+                            </button>
+                        </div>
+
+                        <div class="export-multi-pdf-card__list-scroll">
+                            @php $exportPdfFirstFiliereOpen = true; @endphp
+                            @foreach($filieres->sortBy('nom') as $filiere)
+                                @php
+                                    $grsFiliere = $groupes->where('filiere_id', $filiere->id)->sortBy('code');
+                                @endphp
+                                @if($grsFiliere->isEmpty())
+                                    @continue
+                                @endif
+                                <details class="export-multi-pdf-card__details" @if($exportPdfFirstFiliereOpen) open @endif>
+                                    @php $exportPdfFirstFiliereOpen = false; @endphp
+                                    <summary class="export-multi-pdf-card__summary">
+                                        <i class="bi bi-diagram-3 text-cmc"></i>
+                                        <span class="fw-bold text-white">{{ $filiere->nom }}</span>
+                                        <span class="text-muted small">· {{ $grsFiliere->count() }} groupe(s)</span>
+                                        <span class="export-multi-pdf-card__summary-chevron"><i class="bi bi-chevron-down"></i></span>
+                                    </summary>
+                                    <div class="export-multi-pdf-card__details-body">
+                                        <div class="export-multi-pdf-card__filiere-bulk pt-0">
+                                            <button type="button" class="btn-export-bulk" data-export-bulk="filiere" data-filiere-id="{{ $filiere->id }}" title="Cocher tous les groupes de cette filière">
+                                                <i class="bi bi-ui-checks-grid me-1"></i>Toute la filière
+                                            </button>
+                                            @if($grsFiliere->where('annee', '1ere annee')->isNotEmpty())
+                                                <button type="button" class="btn-export-bulk btn-export-bulk--ghost" data-export-bulk="filiere-annee" data-filiere-id="{{ $filiere->id }}" data-annee="1ere annee">
+                                                    1ʳᵉ année seulement
+                                                </button>
+                                            @endif
+                                            @if($grsFiliere->where('annee', '2eme annee')->isNotEmpty())
+                                                <button type="button" class="btn-export-bulk btn-export-bulk--ghost" data-export-bulk="filiere-annee" data-filiere-id="{{ $filiere->id }}" data-annee="2eme annee">
+                                                    2ᵉ année seulement
+                                                </button>
+                                            @endif
+                                        </div>
+
+                                        @foreach($anneeLabels as $anneeKey => $anneeTitre)
+                                            @php $yearGroups = $grsFiliere->where('annee', $anneeKey); @endphp
+                                            @if($yearGroups->isEmpty())
+                                                @continue
+                                            @endif
+                                            <div class="export-multi-pdf-card__year">
+                                                <div class="export-multi-pdf-card__year-head">
+                                                    @if($anneeKey === '1ere annee')
+                                                        <i class="bi bi-mortarboard text-cmc"></i>
+                                                    @else
+                                                        <i class="bi bi-mortarboard-fill text-cmc"></i>
+                                                    @endif
+                                                    <span class="text-white fw-semibold">{{ $anneeTitre }}</span>
+                                                    <button type="button" class="btn-export-bulk" data-export-bulk="filiere-annee" data-filiere-id="{{ $filiere->id }}" data-annee="{{ $anneeKey }}" title="Cocher uniquement ce niveau">
+                                                        Cocher {{ $anneeTitre }}
+                                                    </button>
+                                                </div>
+                                                @foreach($yearGroups as $groupe)
+                                                    <label class="export-multi-pdf-card__row text-light small mb-0">
+                                                        <input
+                                                            type="checkbox"
+                                                            name="groupe_ids[]"
+                                                            value="{{ $groupe->id }}"
+                                                            class="groupe-export-cb form-check-input flex-shrink-0 mt-0"
+                                                            data-filiere-id="{{ $filiere->id }}"
+                                                            data-annee="{{ $groupe->annee }}"
+                                                        >
+                                                        <span class="min-w-0">
+                                                            <span class="text-white fw-semibold">{{ $groupe->code }}</span>
+                                                            <span class="text-muted ms-1">({{ $anneeTitre }})</span>
+                                                        </span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </details>
+                            @endforeach
+                        </div>
+                    </div>
+                    <aside class="col-12 col-lg-4 export-multi-pdf-card__col-aside d-flex flex-column gap-3">
+                        <div class="export-multi-pdf-card__aside-hint text-muted small d-none d-lg-block">
+                            Semaine du calendrier · cochez les groupes à gauche, puis exportez.
+                        </div>
+                        <button type="submit" class="btn export-multi-pdf-card__submit w-100 rounded-4 d-flex align-items-center justify-content-center gap-2 text-white mt-lg-auto">
+                            <i class="bi bi-file-earmark-pdf-fill export-multi-pdf-card__submit-icon"></i>
+                            <span class="export-multi-pdf-card__submit-label">Exporter la sélection</span>
+                        </button>
+                    </aside>
+                </div>
+            </form>
+            <script>
+                (function () {
+                    var form = document.getElementById('exportMultiPdfForm');
+                    if (!form) return;
+                    form.addEventListener('click', function (e) {
+                        var btn = e.target.closest('[data-export-bulk]');
+                        if (!btn || btn.type === 'submit') return;
+                        var action = btn.getAttribute('data-export-bulk');
+                        var boxes = form.querySelectorAll('.groupe-export-cb');
+                        if (action === 'all') {
+                            boxes.forEach(function (c) { c.checked = true; });
+                            return;
+                        }
+                        if (action === 'none') {
+                            boxes.forEach(function (c) { c.checked = false; });
+                            return;
+                        }
+                        if (action === 'filiere') {
+                            var fid = btn.getAttribute('data-filiere-id');
+                            form.querySelectorAll('.groupe-export-cb[data-filiere-id="' + fid + '"]').forEach(function (c) { c.checked = true; });
+                            return;
+                        }
+                        if (action === 'filiere-annee') {
+                            var fid2 = btn.getAttribute('data-filiere-id');
+                            var an = btn.getAttribute('data-annee');
+                            form.querySelectorAll('.groupe-export-cb[data-filiere-id="' + fid2 + '"][data-annee="' + an + '"]').forEach(function (c) { c.checked = true; });
+                        }
+                    });
+                })();
+            </script>
+        </div>
+        @endif
 
         @if($errors->any())
             <div class="alert alert-danger shadow-sm border-0 bg-danger bg-opacity-10 text-danger rounded-4 mb-4">
@@ -381,6 +550,7 @@
         </div>
     </div>
 
+    @if(auth()->user()->role === 'admin')
     <!-- Modal Planification (Intégré pour Quick Add) -->
     <div class="modal fade" id="addModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -392,6 +562,16 @@
                 <div class="modal-body p-4">
                     <form action="{{ route('seances.store') }}" method="POST" class="row g-4">
                         @csrf
+                        <input type="hidden" name="from_calendrier" value="1">
+                        @if(request()->filled('filiere_id'))
+                            <input type="hidden" name="cal_filiere_id" value="{{ request('filiere_id') }}">
+                        @endif
+                        @if(request()->filled('groupe_id'))
+                            <input type="hidden" name="cal_groupe_id" value="{{ request('groupe_id') }}">
+                        @endif
+                        @if(request()->filled('formateur_id'))
+                            <input type="hidden" name="cal_formateur_id" value="{{ request('formateur_id') }}">
+                        @endif
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Groupe</label>
                             <select name="groupe_id" class="form-select modern-select w-100" required>
@@ -430,6 +610,12 @@
                                 <option value="16:00-18:30" id="slot-16:00:00">Séance 4 : 16h00 – 18h30</option>
                             </select>
                         </div>
+                        <div class="col-12 d-none" id="salleOccupationWrap">
+                            <div class="alert alert-warning border border-warning shadow-sm py-2 px-3 mb-0 small d-flex align-items-start gap-2" role="alert">
+                                <i class="bi bi-door-closed-fill fs-5 flex-shrink-0 text-warning"></i>
+                                <span id="salleOccupationText" class="text-dark"></span>
+                            </div>
+                        </div>
                         <div class="col-12 text-end mt-5">
                             <button type="button" class="btn btn-outline-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">Annuler</button>
                             <button type="submit" class="btn btn-modern rounded-pill px-4">Planifier</button>
@@ -439,13 +625,16 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if(auth()->user()->role === 'admin')
     <form id="duplicateWeekForm" action="{{ route('calendrier.duplicate') }}" method="POST" style="display: none;">
         @csrf
         <input type="hidden" name="week" value="{{ $requestedDate }}">
         <input type="hidden" name="groupe_id" value="{{ request('groupe_id') }}">
         <input type="hidden" name="formateur_id" value="{{ request('formateur_id') }}">
     </form>
+    @endif
 
     <!-- Script JS Avancé & Interactivité -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
@@ -467,7 +656,8 @@
 
         // Modals
         const sessionModal = new bootstrap.Modal(document.getElementById('sessionModal'));
-        const addModal = new bootstrap.Modal(document.getElementById('addModal'));
+        const addModalEl = document.getElementById('addModal');
+        const addModal = addModalEl ? new bootstrap.Modal(addModalEl) : null;
         
         function openSessionDetails(id, groupe, formateur, salle, jour, heure) {
             document.getElementById('modalGroupe').innerText = groupe;
@@ -519,14 +709,17 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
+                    const dupForm = document.getElementById('duplicateWeekForm');
+                    if (!dupForm) return;
                     spinner.classList.remove('d-none');
-                    document.getElementById('duplicateWeekForm').submit();
+                    dupForm.submit();
                 }
             });
         }
 
         // Direct Add (Click on Empty Cell)
         function quickAddSeance(date, heure) {
+            if (!addModal) return;
             document.getElementById('quickAddDate').value = date;
             
             // Auto-select correct slot
@@ -543,13 +736,87 @@
             addModal.show();
         }
 
-        // Smart Room Auto-fill logic
-        document.getElementById('modalFormateurSelect').addEventListener('change', function() {
-            const preferredSalleId = this.options[this.selectedIndex].dataset.preferredSalle;
-            if (preferredSalleId) {
-                document.getElementById('modalSalleSelect').value = preferredSalleId;
+        (function bindCalendarSalleOccupationHint() {
+            const addModalEl = document.getElementById('addModal');
+            if (!addModalEl) return;
+            const form = addModalEl.querySelector('form[action*="seances"]');
+            const salleEl = document.getElementById('modalSalleSelect');
+            const dateEl = document.getElementById('quickAddDate');
+            const slotEl = document.getElementById('quickAddSlot');
+            const wrap = document.getElementById('salleOccupationWrap');
+            const textEl = document.getElementById('salleOccupationText');
+            if (!form || !salleEl || !dateEl || !slotEl || !wrap || !textEl) return;
+
+            const checkUrl = @json(route('seances.check-salle'));
+            let timer;
+
+            function run() {
+                clearTimeout(timer);
+                timer = setTimeout(async () => {
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    const sid = salleEl.value;
+                    const d = dateEl.value;
+                    const c = slotEl.value;
+                    if (!sid || !d || !c) {
+                        wrap.classList.add('d-none');
+                        textEl.textContent = '';
+                        salleEl.classList.remove('is-invalid');
+                        if (submitBtn) submitBtn.disabled = false;
+                        return;
+                    }
+                    try {
+                        const u = new URL(checkUrl, window.location.origin);
+                        u.searchParams.set('salle_id', sid);
+                        u.searchParams.set('date_seance', d);
+                        u.searchParams.set('creneau', c);
+                        const res = await fetch(u.toString(), { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                        const data = await res.json();
+                        if (data.occupied) {
+                            wrap.classList.remove('d-none');
+                            textEl.textContent = data.message || 'La salle est déjà occupée sur ce créneau.';
+                            salleEl.classList.add('is-invalid');
+                            if (submitBtn) submitBtn.disabled = true;
+                        } else {
+                            wrap.classList.add('d-none');
+                            textEl.textContent = '';
+                            salleEl.classList.remove('is-invalid');
+                            if (submitBtn) submitBtn.disabled = false;
+                        }
+                    } catch (e) {
+                        wrap.classList.add('d-none');
+                        salleEl.classList.remove('is-invalid');
+                        if (submitBtn) submitBtn.disabled = false;
+                    }
+                }, 320);
             }
-        });
+
+            ['change', 'input'].forEach((ev) => {
+                salleEl.addEventListener(ev, run);
+                dateEl.addEventListener(ev, run);
+                slotEl.addEventListener(ev, run);
+            });
+            addModalEl.addEventListener('shown.bs.modal', run);
+            addModalEl.addEventListener('hidden.bs.modal', function () {
+                wrap.classList.add('d-none');
+                textEl.textContent = '';
+                salleEl.classList.remove('is-invalid');
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) submitBtn.disabled = false;
+            });
+        })();
+
+        // Smart Room Auto-fill logic
+        const modalFormateurSelect = document.getElementById('modalFormateurSelect');
+        if (modalFormateurSelect) {
+            modalFormateurSelect.addEventListener('change', function() {
+                const preferredSalleId = this.options[this.selectedIndex].dataset.preferredSalle;
+                const salleSelect = document.getElementById('modalSalleSelect');
+                if (preferredSalleId && salleSelect) {
+                    salleSelect.value = preferredSalleId;
+                    salleSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        }
 
         function addMinutes(time, mins) {
             let [h, m] = time.split(':').map(Number);
@@ -599,6 +866,9 @@
         });
 
         function moveSeance(id, date, heure) {
+            @if(auth()->user()->role !== 'admin')
+            return;
+            @endif
             spinner.classList.remove('d-none');
             
             fetch(`/seances/${id}/move`, {

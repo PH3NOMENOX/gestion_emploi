@@ -6,8 +6,8 @@
 
         <!-- Filtres Historique -->
         <div class="glass-filter-bar mb-4">
-            <form action="{{ route('historique.index') }}" method="GET" id="historyFilterForm" class="row g-3">
-                <div class="col-md-3">
+            <form action="{{ route('historique.index') }}" method="GET" id="historyFilterForm" class="row g-3 align-items-end">
+                <div class="col-12 col-sm-6 col-xl-3">
                     <label class="form-label text-muted small text-uppercase fw-bold">Filière</label>
                     <select name="filiere_id" class="form-select modern-select">
                         <option value="">Toutes les filières</option>
@@ -16,7 +16,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-12 col-sm-6 col-xl-3">
                     <label class="form-label text-muted small text-uppercase fw-bold">Groupe</label>
                     <select name="groupe_id" class="form-select modern-select">
                         <option value="">Tous les groupes</option>
@@ -25,7 +25,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-12 col-sm-6 col-xl-3">
                     <label class="form-label text-muted small text-uppercase fw-bold">Formateur</label>
                     <select name="formateur_id" class="form-select modern-select">
                         <option value="">Tous les formateurs</option>
@@ -34,9 +34,9 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-12 col-sm-6 col-xl-3 historique-filter-period">
                     <label class="form-label text-muted small text-uppercase fw-bold">Période</label>
-                    <div class="d-flex gap-2">
+                    <div class="historique-period-inputs d-flex gap-2 align-items-stretch">
                         <input type="date" name="date_start" class="form-control modern-select" value="{{ request('date_start') }}">
                         <input type="date" name="date_end" class="form-control modern-select" value="{{ request('date_end') }}">
                     </div>
@@ -122,6 +122,20 @@
     </div>
 
     <style>
+        /* Deux champs date dans une colonne étroite : éviter le débordement (dernier input) */
+        #historyFilterForm .historique-filter-period {
+            min-width: 0;
+        }
+        #historyFilterForm .historique-period-inputs {
+            min-width: 0;
+        }
+        #historyFilterForm .historique-period-inputs input[type="date"] {
+            flex: 1 1 0;
+            min-width: 0;
+            width: 0;
+            max-width: 100%;
+        }
+
         .pagination {
             margin-bottom: 0;
             gap: 5px;

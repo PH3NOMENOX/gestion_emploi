@@ -196,16 +196,22 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Date de la séance</label>
-                            <input type="date" name="date_seance" class="form-control modern-select w-100" required>
+                            <input type="date" name="date_seance" id="modalAddDate" class="form-control modern-select w-100" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Créneau</label>
-                            <select name="creneau" class="form-select modern-select w-100" required>
+                            <select name="creneau" id="modalAddCreneau" class="form-select modern-select w-100" required>
                                 <option value="08:30-11:00">Séance 1 : 08h30 – 11h00</option>
                                 <option value="11:00-13:30">Séance 2 : 11h00 – 13h30</option>
                                 <option value="13:30-16:00">Séance 3 : 13h30 – 16h00</option>
                                 <option value="16:00-18:30">Séance 4 : 16h00 – 18h30</option>
                             </select>
+                        </div>
+                        <div class="col-12 d-none" id="salleOccupationWrapSeances">
+                            <div class="alert alert-warning border border-warning shadow-sm py-2 px-3 mb-0 small d-flex align-items-start gap-2" role="alert">
+                                <i class="bi bi-door-closed-fill fs-5 flex-shrink-0 text-warning"></i>
+                                <span id="salleOccupationTextSeances" class="text-dark"></span>
+                            </div>
                         </div>
                         <div class="col-12 text-end mt-5">
                             <button type="button" class="btn btn-outline-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">Annuler</button>
@@ -218,11 +224,82 @@
     </div>
 
     <script>
+        (function bindSeancesSalleOccupationHint() {
+            const addModalEl = document.getElementById('addModal');
+            if (!addModalEl) return;
+            const form = addModalEl.querySelector('form');
+            const salleEl = document.getElementById('modalAddSalle');
+            const dateEl = document.getElementById('modalAddDate');
+            const slotEl = document.getElementById('modalAddCreneau');
+            const wrap = document.getElementById('salleOccupationWrapSeances');
+            const textEl = document.getElementById('salleOccupationTextSeances');
+            if (!form || !salleEl || !dateEl || !slotEl || !wrap || !textEl) return;
+
+            const checkUrl = @json(route('seances.check-salle'));
+            let timer;
+
+            function run() {
+                clearTimeout(timer);
+                timer = setTimeout(async () => {
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    const sid = salleEl.value;
+                    const d = dateEl.value;
+                    const c = slotEl.value;
+                    if (!sid || !d || !c) {
+                        wrap.classList.add('d-none');
+                        textEl.textContent = '';
+                        salleEl.classList.remove('is-invalid');
+                        if (submitBtn) submitBtn.disabled = false;
+                        return;
+                    }
+                    try {
+                        const u = new URL(checkUrl, window.location.origin);
+                        u.searchParams.set('salle_id', sid);
+                        u.searchParams.set('date_seance', d);
+                        u.searchParams.set('creneau', c);
+                        const res = await fetch(u.toString(), { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                        const data = await res.json();
+                        if (data.occupied) {
+                            wrap.classList.remove('d-none');
+                            textEl.textContent = data.message || 'La salle est déjà occupée sur ce créneau.';
+                            salleEl.classList.add('is-invalid');
+                            if (submitBtn) submitBtn.disabled = true;
+                        } else {
+                            wrap.classList.add('d-none');
+                            textEl.textContent = '';
+                            salleEl.classList.remove('is-invalid');
+                            if (submitBtn) submitBtn.disabled = false;
+                        }
+                    } catch (e) {
+                        wrap.classList.add('d-none');
+                        salleEl.classList.remove('is-invalid');
+                        if (submitBtn) submitBtn.disabled = false;
+                    }
+                }, 320);
+            }
+
+            ['change', 'input'].forEach((ev) => {
+                salleEl.addEventListener(ev, run);
+                dateEl.addEventListener(ev, run);
+                slotEl.addEventListener(ev, run);
+            });
+            addModalEl.addEventListener('shown.bs.modal', run);
+            addModalEl.addEventListener('hidden.bs.modal', function () {
+                wrap.classList.add('d-none');
+                textEl.textContent = '';
+                salleEl.classList.remove('is-invalid');
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) submitBtn.disabled = false;
+            });
+        })();
+
         // Smart Room Auto-fill for Seance Management
         document.getElementById('modalAddFormateur').addEventListener('change', function() {
             const preferredSalleId = this.options[this.selectedIndex].dataset.preferredSalle;
-            if (preferredSalleId && preferredSalleId !== 'undefined') {
-                document.getElementById('modalAddSalle').value = preferredSalleId;
+            const salleSelect = document.getElementById('modalAddSalle');
+            if (preferredSalleId && preferredSalleId !== 'undefined' && salleSelect) {
+                salleSelect.value = preferredSalleId;
+                salleSelect.dispatchEvent(new Event('change', { bubbles: true }));
             }
         });
     </script>
