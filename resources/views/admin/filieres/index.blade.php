@@ -101,27 +101,27 @@
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-muted">Nom de la Filière</label>
-                        <input type="text" name="nom" class="modern-input" placeholder="Ex: Développement Digital" required>
+                        <input type="text" name="nom" class="form-control modern-select w-100" placeholder="Ex: Développement Digital" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-muted">Code</label>
-                        <input type="text" name="code" class="modern-input" placeholder="Ex: DD">
+                        <input type="text" name="code" class="form-control modern-select w-100" placeholder="Ex: DD">
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-muted">Niveau</label>
-                        <select name="niveau" class="modern-select" required>
-                            <option value="1ère année">1ère année (Tronc Commun)</option>
-                            <option value="2ème année">2ème année (Option Spécialisée)</option>
-                        </select>
+                        <x-modern-select 
+                            name="niveau" 
+                            :options="[['id' => '1ère année', 'label' => '1ère année (Tronc Commun)'], ['id' => '2ème année', 'label' => '2ème année (Option Spécialisée)']]"
+                            placeholder="Choisir le niveau"
+                        />
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-muted">Filière Parente (Si Option 2ème année)</label>
-                        <select name="parent_id" class="modern-select">
-                            <option value="">Aucune (C'est un tronc commun)</option>
-                            @foreach($parents as $parent)
-                                <option value="{{ $parent->id }}">{{ $parent->nom }} ({{ $parent->code }})</option>
-                            @endforeach
-                        </select>
+                        <x-modern-select 
+                            name="parent_id" 
+                            :options="$parents->map(fn($p) => ['id' => $p->id, 'label' => $p->nom . ' (' . ($p->code ?? 'N/A') . ')'])"
+                            placeholder="Aucune"
+                        />
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
@@ -148,31 +148,29 @@
                     <div class="modal-body p-4">
                         <div class="mb-3">
                             <label class="form-label small fw-bold text-muted">Nom de la Filière</label>
-                            <input type="text" name="nom" class="modern-input" value="{{ $filiere->nom }}" required>
+                            <input type="text" name="nom" class="form-control modern-select w-100" value="{{ $filiere->nom }}" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label small fw-bold text-muted">Code</label>
-                            <input type="text" name="code" class="modern-input" value="{{ $filiere->code }}">
+                            <input type="text" name="code" class="form-control modern-select w-100" value="{{ $filiere->code }}">
                         </div>
                         <div class="mb-3">
                             <label class="form-label small fw-bold text-muted">Niveau</label>
-                            <select name="niveau" class="modern-select" required>
-                                <option value="1ère année" {{ $filiere->niveau == '1ère année' ? 'selected' : '' }}>1ère année</option>
-                                <option value="2ème année" {{ $filiere->niveau == '2ème année' ? 'selected' : '' }}>2ème année</option>
-                            </select>
+                            <x-modern-select 
+                                name="niveau" 
+                                :options="[['id' => '1ère année', 'label' => '1ère année'], ['id' => '2ème année', 'label' => '2ème année']]"
+                                :selected="$filiere->niveau"
+                                placeholder="Choisir le niveau"
+                            />
                         </div>
                         <div class="mb-3">
                             <label class="form-label small fw-bold text-muted">Filière Parente</label>
-                            <select name="parent_id" class="modern-select">
-                                <option value="">Aucune</option>
-                                @foreach($parents as $parent)
-                                    @if($parent->id != $filiere->id)
-                                        <option value="{{ $parent->id }}" {{ $filiere->parent_id == $parent->id ? 'selected' : '' }}>
-                                            {{ $parent->nom }}
-                                        </option>
-                                    @endif
-                                @endforeach
-                            </select>
+                            <x-modern-select 
+                                name="parent_id" 
+                                :options="$parents->filter(fn($p) => $p->id != $filiere->id)->map(fn($p) => ['id' => $p->id, 'label' => $p->nom])"
+                                :selected="$filiere->parent_id"
+                                placeholder="Aucune"
+                            />
                         </div>
                     </div>
                     <div class="modal-footer border-0 pt-0">

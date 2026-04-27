@@ -139,12 +139,12 @@
                             </div>
                             <div class="col-12">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Salle Préférée</label>
-                                <select name="salle_id" class="form-select modern-select w-100">
-                                    <option value="">Aucune salle spécifique</option>
-                                    @foreach($salles as $s)
-                                        <option value="{{ $s->id }}" {{ $formateur->salle_id == $s->id ? 'selected' : '' }}>{{ $s->code }} - {{ $s->type }}</option>
-                                    @endforeach
-                                </select>
+                                <x-modern-select 
+                                    name="salle_id" 
+                                    :options="$salles->map(fn($s) => ['id' => $s->id, 'label' => $s->code . ' - ' . $s->type])"
+                                    :selected="$formateur->salle_id"
+                                    placeholder="Aucune salle spécifique"
+                                />
                             </div>
                             <div class="col-12 text-end mt-5">
                                 <button type="button" class="btn btn-outline-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">Annuler</button>
@@ -196,14 +196,13 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label text-muted small text-uppercase fw-bold">Salle Préférée</label>
-                            <select name="salle_id" class="form-select modern-select w-100">
-                                <option value="">Aucune salle spécifique</option>
-                                @foreach($salles as $s)
-                                    <option value="{{ $s->id }}">{{ $s->code }} - {{ $s->type }}</option>
-                                @endforeach
-                            </select>
+                            <x-modern-select 
+                                name="salle_id" 
+                                :options="$salles->map(fn($s) => ['id' => $s->id, 'label' => $s->code . ' - ' . $s->type])"
+                                placeholder="Aucune salle spécifique"
+                            />
                         </div>
-                        
+ stream                        
                         <div class="col-12 text-end mt-5">
                             <button type="button" class="btn btn-outline-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">Annuler</button>
                             <button type="submit" class="btn btn-modern rounded-pill px-4">Enregistrer</button>

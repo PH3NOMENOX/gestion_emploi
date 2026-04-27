@@ -106,7 +106,7 @@
                             <strong>Aucune alerte.</strong> Pas de jour sans séance pour un groupe, ni de jour avec moins de 4 séances planifiées.
                         </div>
                     @else
-                        <div class="table-responsive" style="max-height: 22rem; overflow-y: auto;">
+                        <div class="table-responsive" style="max-height: 45rem; overflow-y: auto;">
                             <table class="table table-sm table-borderless align-middle mb-0">
                                 <thead class="text-muted small text-uppercase">
                                     <tr>
@@ -133,19 +133,6 @@
                             </table>
                         </div>
                     @endif
-                </div>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-12">
-                <div class="glass-filter-bar">
-                    <h4 class="text-white fw-bold mb-2"><i class="bi bi-info-circle me-2 text-cmc"></i>Lecture des indicateurs</h4>
-                    <ul class="text-muted small mb-0 ps-3">
-                        <li>Salles : le plafond théorique est de 4 créneaux × 6 jours = <strong>24 séances</strong> distinctes par salle et par semaine.</li>
-                        <li>Formateurs : la surcharge utilise le même équivalent <strong>2,5 h par séance</strong>.</li>
-                        <li>Groupes : les alertes « sous plafond » concernent uniquement les jours où il y a déjà au moins une séance mais moins de quatre.</li>
-                    </ul>
                 </div>
             </div>
         </div>

@@ -105,18 +105,21 @@
                             </div>
                             <div class="col-12">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Filière</label>
-                                <select name="filiere_id" class="form-select modern-select w-100" required>
-                                    @foreach($filieres as $filiere)
-                                        <option value="{{ $filiere->id }}" {{ $groupe->filiere_id == $filiere->id ? 'selected' : '' }}>{{ $filiere->nom }}</option>
-                                    @endforeach
-                                </select>
+                                <x-modern-select 
+                                    name="filiere_id" 
+                                    :options="$filieres->map(fn($f) => ['id' => $f->id, 'nom' => $f->nom])"
+                                    :selected="$groupe->filiere_id"
+                                    placeholder="Choisir une filière"
+                                />
                             </div>
                             <div class="col-12">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Année de formation</label>
-                                <select name="annee" class="form-select modern-select w-100" required>
-                                    <option value="1ere annee" {{ $groupe->annee == '1ere annee' ? 'selected' : '' }}>1ère Année</option>
-                                    <option value="2eme annee" {{ $groupe->annee == '2eme annee' ? 'selected' : '' }}>2ème Année</option>
-                                </select>
+                                <x-modern-select 
+                                    name="annee" 
+                                    :options="[['id' => '1ere annee', 'label' => '1ère Année'], ['id' => '2eme annee', 'label' => '2ème Année']]"
+                                    :selected="$groupe->annee"
+                                    placeholder="Choisir l'année"
+                                />
                             </div>
                             <div class="col-12 text-end mt-5">
                                 <button type="button" class="btn btn-outline-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">Annuler</button>
@@ -146,18 +149,19 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label text-muted small text-uppercase fw-bold">Filière d'attachement</label>
-                            <select name="filiere_id" class="form-select modern-select w-100" required>
-                                @foreach($filieres as $filiere)
-                                    <option value="{{ $filiere->id }}">{{ $filiere->nom }}</option>
-                                @endforeach
-                            </select>
+                            <x-modern-select 
+                                name="filiere_id" 
+                                :options="$filieres->map(fn($f) => ['id' => $f->id, 'nom' => $f->nom])"
+                                placeholder="Choisir une filière"
+                            />
                         </div>
                         <div class="col-12">
                             <label class="form-label text-muted small text-uppercase fw-bold">Année de formation</label>
-                            <select name="annee" class="form-select modern-select w-100" required>
-                                <option value="1ere annee">1ère Année</option>
-                                <option value="2eme annee">2ème Année</option>
-                            </select>
+                            <x-modern-select 
+                                name="annee" 
+                                :options="[['id' => '1ere annee', 'label' => '1ère Année'], ['id' => '2eme annee', 'label' => '2ème Année']]"
+                                placeholder="Choisir l'année"
+                            />
                         </div>
                         <div class="col-12 text-end mt-5">
                             <button type="button" class="btn btn-outline-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">Annuler</button>

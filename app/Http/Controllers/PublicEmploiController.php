@@ -46,9 +46,12 @@ class PublicEmploiController extends Controller
 
         $seances = collect();
         if ($selectedGroupe) {
+            $weekStartStr = $startOfWeek->format('Y-m-d');
+            $weekEndStr = $endOfWeek->format('Y-m-d');
             $seances = Seance::with(['groupe.filiere', 'formateur', 'salle'])
                 ->where('groupe_id', $selectedGroupe->id)
-                ->whereBetween('date_seance', [$startOfWeek->format('Y-m-d'), $endOfWeek->format('Y-m-d')])
+                ->whereDate('date_seance', '>=', $weekStartStr)
+                ->whereDate('date_seance', '<=', $weekEndStr)
                 ->get();
         }
 
@@ -74,8 +77,12 @@ class PublicEmploiController extends Controller
 
         foreach ($seances as $seance) {
             $dateKey = $seance->date_seance->format('Y-m-d');
-            if (isset($timetable[$dateKey])) {
-                $timetable[$dateKey][$seance->heure_debut][] = $seance;
+            if (! isset($timetable[$dateKey])) {
+                continue;
+            }
+            $debutKey = Seance::canonicalSlotHeureDebut($seance->heure_debut);
+            if (isset($timetable[$dateKey][$debutKey])) {
+                $timetable[$dateKey][$debutKey][] = $seance;
             }
         }
 

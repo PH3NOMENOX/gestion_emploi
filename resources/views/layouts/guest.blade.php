@@ -32,7 +32,7 @@
             <span class="d-none d-sm-inline small fw-semibold">Thème</span>
         </button>
 
-        <div class="auth-guest-layout flex min-h-[100dvh] min-h-screen w-full flex-col px-3 py-8 sm:px-6 sm:py-10 {{ $narrow ? 'items-center justify-center' : 'items-stretch justify-start pt-4 sm:pt-6' }}">
+        <div class="auth-guest-layout flex min-h-[100dvh] min-h-screen w-full flex-col {{ $narrow ? 'px-3 py-8 sm:px-6 sm:py-10 items-center justify-center' : 'px-2 py-4 sm:px-4 sm:py-6 items-stretch justify-start' }}">
             @if($showBrand)
                 <div class="auth-guest-brand mb-6 w-full text-center sm:mb-8" style="max-width: 28rem;">
                     <a href="{{ route('home') }}" class="auth-guest-logo-link d-inline-flex align-items-center justify-content-center gap-3 text-decoration-none">
@@ -60,7 +60,7 @@
                     </footer>
                 </div>
             @else
-                <div class="auth-guest-wide w-100 mx-auto flex-grow-1 d-flex flex-column" style="max-width: 1180px;">
+                <div class="auth-guest-wide w-100 mx-auto flex-grow-1 d-flex flex-column" style="max-width: 1440px;">
                     {{ $slot }}
                     @if ($showLayoutFooter ?? true)
                         <footer class="text-center text-muted small mt-auto pt-8 pb-2 opacity-75 px-2">
@@ -100,5 +100,7 @@
                 });
             });
         </script>
+        @stack('modals')
+        @stack('scripts')
     </body>
 </html>

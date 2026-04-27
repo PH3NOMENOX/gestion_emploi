@@ -9,36 +9,36 @@
             <form action="{{ route('historique.index') }}" method="GET" id="historyFilterForm" class="row g-3 align-items-end">
                 <div class="col-12 col-sm-6 col-xl-3">
                     <label class="form-label text-muted small text-uppercase fw-bold">Filière</label>
-                    <select name="filiere_id" class="form-select modern-select">
-                        <option value="">Toutes les filières</option>
-                        @foreach($filieres as $f)
-                            <option value="{{ $f->id }}" {{ request('filiere_id') == $f->id ? 'selected' : '' }}>{{ $f->nom }}</option>
-                        @endforeach
-                    </select>
+                    <x-modern-select 
+                        name="filiere_id" 
+                        :options="$filieres->map(fn($f) => ['id' => $f->id, 'nom' => $f->nom])"
+                        :selected="request('filiere_id')"
+                        placeholder="Toutes les filières"
+                    />
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">
                     <label class="form-label text-muted small text-uppercase fw-bold">Groupe</label>
-                    <select name="groupe_id" class="form-select modern-select">
-                        <option value="">Tous les groupes</option>
-                        @foreach($groupes as $g)
-                            <option value="{{ $g->id }}" {{ request('groupe_id') == $g->id ? 'selected' : '' }}>{{ $g->code }}</option>
-                        @endforeach
-                    </select>
+                    <x-modern-select 
+                        name="groupe_id" 
+                        :options="$groupes->map(fn($g) => ['id' => $g->id, 'label' => $g->code])"
+                        :selected="request('groupe_id')"
+                        placeholder="Tous les groupes"
+                    />
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">
                     <label class="form-label text-muted small text-uppercase fw-bold">Formateur</label>
-                    <select name="formateur_id" class="form-select modern-select">
-                        <option value="">Tous les formateurs</option>
-                        @foreach($formateurs as $f)
-                            <option value="{{ $f->id }}" {{ request('formateur_id') == $f->id ? 'selected' : '' }}>{{ $f->nom }} {{ $f->prenom }}</option>
-                        @endforeach
-                    </select>
+                    <x-modern-select 
+                        name="formateur_id" 
+                        :options="$formateurs->map(fn($f) => ['id' => $f->id, 'label' => $f->nom . ' ' . $f->prenom])"
+                        :selected="request('formateur_id')"
+                        placeholder="Tous les formateurs"
+                    />
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3 historique-filter-period">
                     <label class="form-label text-muted small text-uppercase fw-bold">Période</label>
                     <div class="historique-period-inputs d-flex gap-2 align-items-stretch">
-                        <input type="date" name="date_start" class="form-control modern-select" value="{{ request('date_start') }}">
-                        <input type="date" name="date_end" class="form-control modern-select" value="{{ request('date_end') }}">
+                        <input type="text" name="date_start" class="form-control modern-select" data-flatpickr value="{{ request('date_start') }}" placeholder="Date début">
+                        <input type="text" name="date_end" class="form-control modern-select" data-flatpickr value="{{ request('date_end') }}" placeholder="Date fin">
                     </div>
                 </div>
                 <div class="col-12 text-end mt-3">
@@ -129,7 +129,7 @@
         #historyFilterForm .historique-period-inputs {
             min-width: 0;
         }
-        #historyFilterForm .historique-period-inputs input[type="date"] {
+        #historyFilterForm .historique-period-inputs input {
             flex: 1 1 0;
             min-width: 0;
             width: 0;

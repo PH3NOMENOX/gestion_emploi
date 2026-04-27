@@ -105,11 +105,12 @@
                             </div>
                             <div class="col-12">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Type</label>
-                                <select name="type" class="form-select modern-select w-100" required>
-                                    <option value="salle de cours" {{ $salle->type == 'salle de cours' ? 'selected' : '' }}>Salle de cours</option>
-                                    <option value="Salle Multimedia" {{ $salle->type == 'Salle Multimedia' ? 'selected' : '' }}>Salle Multimédia</option>
-                                    <option value="Laboratoire" {{ $salle->type == 'Laboratoire' ? 'selected' : '' }}>Laboratoire</option>
-                                </select>
+                                <x-modern-select 
+                                    name="type" 
+                                    :options="[['id' => 'salle de cours', 'label' => 'Salle de cours'], ['id' => 'Salle Multimedia', 'label' => 'Salle Multimédia'], ['id' => 'Laboratoire', 'label' => 'Laboratoire']]"
+                                    :selected="$salle->type"
+                                    placeholder="Choisir le type"
+                                />
                             </div>
                             <div class="col-12">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Capacité</label>
@@ -143,11 +144,11 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label text-muted small text-uppercase fw-bold">Type</label>
-                            <select name="type" class="form-select modern-select w-100" required>
-                                <option value="salle de cours">Salle de cours</option>
-                                <option value="Salle Multimedia">Salle Multimédia</option>
-                                <option value="Laboratoire">Laboratoire</option>
-                            </select>
+                            <x-modern-select 
+                                name="type" 
+                                :options="[['id' => 'salle de cours', 'label' => 'Salle de cours'], ['id' => 'Salle Multimedia', 'label' => 'Salle Multimédia'], ['id' => 'Laboratoire', 'label' => 'Laboratoire']]"
+                                placeholder="Choisir le type"
+                            />
                         </div>
                         <div class="col-12">
                             <label class="form-label text-muted small text-uppercase fw-bold">Capacité</label>

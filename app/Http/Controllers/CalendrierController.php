@@ -22,9 +22,12 @@ class CalendrierController extends Controller
         $requestedDate = $request->input('week', now()->format('Y-m-d'));
         $startOfWeek = \Carbon\Carbon::parse($requestedDate)->startOfWeek(\Carbon\Carbon::MONDAY);
         $endOfWeek = $startOfWeek->copy()->addDays(5);
+        $weekStartStr = $startOfWeek->format('Y-m-d');
+        $weekEndStr = $endOfWeek->format('Y-m-d');
 
         $query = Seance::with(['groupe.filiere', 'formateur', 'salle'])
-            ->whereBetween('date_seance', [$startOfWeek->format('Y-m-d'), $endOfWeek->format('Y-m-d')]);
+            ->whereDate('date_seance', '>=', $weekStartStr)
+            ->whereDate('date_seance', '<=', $weekEndStr);
         
         if ($request->filled('filiere_id')) {
             $query->whereHas('groupe', function($q) use ($request) {
@@ -67,7 +70,7 @@ class CalendrierController extends Controller
             if (! isset($timetable[$dateKey])) {
                 continue;
             }
-            $debutKey = \Carbon\Carbon::parse($seance->date_seance->format('Y-m-d').' '.$seance->heure_debut)->format('H:i:s');
+            $debutKey = \App\Models\Seance::canonicalSlotHeureDebut($seance->heure_debut);
             if (isset($timetable[$dateKey][$debutKey])) {
                 $timetable[$dateKey][$debutKey][] = $seance;
             }
@@ -182,9 +185,12 @@ class CalendrierController extends Controller
         $requestedDate = $request->input('week', now()->format('Y-m-d'));
         $startOfWeek = \Carbon\Carbon::parse($requestedDate)->startOfWeek(\Carbon\Carbon::MONDAY);
         $endOfWeek = $startOfWeek->copy()->addDays(5);
+        $weekStartStr = $startOfWeek->format('Y-m-d');
+        $weekEndStr = $endOfWeek->format('Y-m-d');
 
         $query = Seance::with(['groupe.filiere', 'formateur', 'salle'])
-            ->whereBetween('date_seance', [$startOfWeek->format('Y-m-d'), $endOfWeek->format('Y-m-d')]);
+            ->whereDate('date_seance', '>=', $weekStartStr)
+            ->whereDate('date_seance', '<=', $weekEndStr);
 
         // Même logique que CalendrierController::index (filtres cumulés, pas exclusifs).
         if ($request->filled('filiere_id')) {
@@ -256,6 +262,8 @@ class CalendrierController extends Controller
         $requestedDate = $request->input('week', now()->format('Y-m-d'));
         $startOfWeek = \Carbon\Carbon::parse($requestedDate)->startOfWeek(\Carbon\Carbon::MONDAY);
         $endOfWeek = $startOfWeek->copy()->addDays(5);
+        $weekStartStr = $startOfWeek->format('Y-m-d');
+        $weekEndStr = $endOfWeek->format('Y-m-d');
 
         $branding = $this->pdfBrandingArrays();
         $reports = [];
@@ -263,7 +271,8 @@ class CalendrierController extends Controller
         foreach ($validIds as $groupeId) {
             $groupe = Groupe::find($groupeId);
             $seances = Seance::with(['groupe.filiere', 'formateur', 'salle'])
-                ->whereBetween('date_seance', [$startOfWeek->format('Y-m-d'), $endOfWeek->format('Y-m-d')])
+                ->whereDate('date_seance', '>=', $weekStartStr)
+                ->whereDate('date_seance', '<=', $weekEndStr)
                 ->where('groupe_id', $groupeId)
                 ->get();
 
@@ -287,8 +296,11 @@ class CalendrierController extends Controller
         $sourceDate = $request->input('week');
         $startOfSourceWeek = \Carbon\Carbon::parse($sourceDate)->startOfWeek(\Carbon\Carbon::MONDAY);
         $endOfSourceWeek = $startOfSourceWeek->copy()->addDays(5);
-        
-        $query = Seance::whereBetween('date_seance', [$startOfSourceWeek->format('Y-m-d'), $endOfSourceWeek->format('Y-m-d')]);
+        $srcStart = $startOfSourceWeek->format('Y-m-d');
+        $srcEnd = $endOfSourceWeek->format('Y-m-d');
+
+        $query = Seance::whereDate('date_seance', '>=', $srcStart)
+            ->whereDate('date_seance', '<=', $srcEnd);
         
         // Respect current filters if any
         if ($request->filled('groupe_id')) $query->where('groupe_id', $request->groupe_id);

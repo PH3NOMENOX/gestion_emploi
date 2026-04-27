@@ -143,6 +143,141 @@
             aside#appSidebar button.sidebar-link {
                 border-radius: 0.75rem !important;
             }
+
+            .header-ofppt-logo {
+                height: 2rem;
+                width: auto;
+                max-width: 5.5rem;
+                object-fit: contain;
+            }
+
+            @media (min-width: 640px) {
+                .header-ofppt-logo {
+                    height: 2.25rem;
+                    max-width: 6.5rem;
+                }
+            }
+
+            /* Flatpickr Premium "Liquid Glass" Theme Override */
+            .flatpickr-calendar {
+                background: rgba(10, 10, 10, 0.75) !important;
+                backdrop-filter: blur(30px) saturate(200%) !important;
+                -webkit-backdrop-filter: blur(30px) saturate(200%) !important;
+                border: 1px solid rgba(255, 255, 255, 0.12) !important;
+                border-radius: 20px !important;
+                box-shadow: 0 30px 100px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.05) !important;
+                padding: 12px !important;
+                width: 315px !important;
+            }
+
+            .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange {
+                background: linear-gradient(135deg, var(--cmc-cyan), #258899) !important;
+                border-color: transparent !important;
+                color: #fff !important;
+                box-shadow: 0 8px 25px var(--cmc-cyan-glow) !important;
+                border-radius: 10px !important;
+                font-weight: 700 !important;
+            }
+
+            .flatpickr-day:hover, .flatpickr-day.prevMonthDay:hover, .flatpickr-day.nextMonthDay:hover {
+                background: rgba(49, 172, 193, 0.25) !important;
+                border-color: var(--cmc-cyan) !important;
+                color: var(--cmc-cyan) !important;
+            }
+
+            .flatpickr-day.today {
+                border-color: var(--cmc-cyan) !important;
+                color: var(--cmc-cyan) !important;
+                background: rgba(49, 172, 193, 0.1) !important;
+                font-weight: 700 !important;
+            }
+
+            .flatpickr-months .flatpickr-month {
+                background: transparent !important;
+                color: #fff !important;
+                fill: #fff !important;
+            }
+
+            .flatpickr-current-month {
+                font-size: 1.1rem !important;
+                font-weight: 600 !important;
+                color: #fff !important;
+            }
+
+            .flatpickr-current-month .numInputWrapper input.cur-year {
+                color: inherit !important;
+                font-weight: 700 !important;
+            }
+
+            .flatpickr-current-month .flatpickr-monthDropdown-months {
+                background: transparent !important;
+                color: #fff !important;
+                font-weight: 700 !important;
+            }
+
+            .flatpickr-weekdays {
+                background: transparent !important;
+                border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+                margin-bottom: 5px !important;
+            }
+
+            .flatpickr-weekday {
+                color: var(--cmc-cyan) !important;
+                font-weight: 800 !important;
+                text-transform: uppercase !important;
+                font-size: 0.75rem !important;
+                opacity: 0.9 !important;
+            }
+
+            .flatpickr-day {
+                color: rgba(255, 255, 255, 0.95) !important;
+                border-radius: 10px !important;
+                height: 38px !important;
+                line-height: 38px !important;
+            }
+
+            .flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay {
+                color: rgba(255, 255, 255, 0.2) !important;
+            }
+
+            .flatpickr-monthDropdown-month {
+                background: #0f0f0f !important;
+                color: #fff !important;
+            }
+
+            .flatpickr-calendar.arrowTop:before, .flatpickr-calendar.arrowTop:after {
+                border-bottom-color: rgba(255,255,255,0.1) !important;
+            }
+
+            /* Fix arrow buttons color */
+            .flatpickr-next-month, .flatpickr-prev-month {
+                color: #fff !important;
+                fill: #fff !important;
+            }
+
+            /* Light Mode Adaptation: Fix the "White on White" problems */
+            [data-bs-theme="light"] .flatpickr-calendar {
+                background: rgba(255, 255, 255, 0.85) !important;
+                backdrop-filter: blur(30px) saturate(200%) !important;
+                border: 1px solid rgba(0,0,0,0.12) !important;
+                box-shadow: 0 15px 40px rgba(0,0,0,0.12) !important;
+            }
+            [data-bs-theme="light"] .flatpickr-day { color: #1a1a1a !important; }
+            [data-bs-theme="light"] .flatpickr-current-month,
+            [data-bs-theme="light"] .flatpickr-current-month .numInputWrapper input.cur-year,
+            [data-bs-theme="light"] .flatpickr-current-month .flatpickr-monthDropdown-months,
+            [data-bs-theme="light"] .flatpickr-months .flatpickr-month {
+                color: #1a1a1a !important;
+                fill: #1a1a1a !important;
+            }
+            [data-bs-theme="light"] .flatpickr-monthDropdown-month { background: #fff !important; color: #1a1a1a !important; }
+            [data-bs-theme="light"] .flatpickr-next-month, [data-bs-theme="light"] .flatpickr-prev-month {
+                color: #333 !important;
+                fill: #333 !important;
+            }
+            [data-bs-theme="light"] .flatpickr-day.prevMonthDay, [data-bs-theme="light"] .flatpickr-day.nextMonthDay {
+                color: rgba(0,0,0,0.2) !important;
+            }
         </style>
     </head>
     <body class="font-sans antialiased app-layout-root">
@@ -153,7 +288,7 @@
             <aside
                 id="appSidebar"
                 class="island-sidebar flex flex-col justify-between shrink-0 self-stretch
-                    fixed z-[100] top-0 bottom-0 left-0 w-[14.5rem] sm:w-56
+                    fixed z-[2100] top-0 bottom-0 left-0 w-[14.5rem] sm:w-56
                     transition-transform duration-300 ease-out
                     -translate-x-full
                     lg:relative lg:z-auto lg:inset-auto lg:top-auto lg:bottom-auto lg:left-auto lg:translate-x-0 lg:transform-none
@@ -162,13 +297,15 @@
                 aria-label="Navigation principale"
             >
                 <div class="p-3 sm:p-4">
-                    <div class="flex items-center justify-center mb-6 sidebar-logo-container transition p-2 rounded-xl gap-2">
-                        <div class="d-flex align-items-center justify-content-center" style="width: 60px; height: 35px;">
+                    <div class="flex items-center justify-start mb-6 sidebar-logo-container transition p-2 rounded-xl" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);">
+                        <div class="d-flex align-items-center justify-content-start" style="width: 54px; height: 38px;">
                             <img src="{{ asset('CMC.png') }}" alt="Logo CMC" style="max-height: 100%; max-width: 100%; object-fit: contain;">
                         </div>
-                        <div class="h-6 w-px" style="background: rgba(255,255,255,0.1);"></div>
-                        <div class="d-flex align-items-center justify-content-center" style="width: 70px; height: 40px;">
-                            <img src="{{ asset('logo.png') }}" alt="Logo OFPPT" style="max-height: 100%; max-width: 100%; object-fit: contain;">
+                        <div class="ms-2 min-w-0">
+                            <div class="fw-bold text-white fs-5" style="letter-spacing: -0.5px; line-height: 1; font-family: 'Inter', sans-serif;">
+                                Pôle <span style="color: var(--cmc-cyan);">DIA</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px;">Digital & IA</div>
                         </div>
                     </div>
                     <nav class="space-y-0.5 sm:space-y-1">
@@ -258,6 +395,16 @@
                             Menu latéral
                         @endif
                     </span>
+                    <div class="ms-auto flex shrink-0 items-center ps-2">
+                        <img
+                            src="{{ asset('logo.png') }}"
+                            alt="OFPPT"
+                            class="header-ofppt-logo"
+                            width="120"
+                            height="48"
+                            loading="lazy"
+                        >
+                    </div>
                 </header>
                 <div class="app-page-shell flex-1">
                     {{ $slot }}
@@ -268,6 +415,12 @@
         <!-- Script Bootstrap Global -->
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
         
+        <!-- Flatpickr for Premium Date Pickers -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+        <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+        <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/fr.js"></script>
+
         <!-- Script Theme Toggle + Sidebar -->
         <script>
             document.addEventListener('DOMContentLoaded', () => {
@@ -420,22 +573,30 @@
                         }
                     });
 
-                    mqMobile.addEventListener('change', () => {
-                        closeMobileDrawer();
-                        if (isMobileLayout()) {
-                            document.body.classList.remove('sidebar-desktop-collapsed');
-                        } else if (readDesktopCollapsed()) {
-                            document.body.classList.add('sidebar-desktop-collapsed');
-                        }
-                        sidebar.setAttribute(
-                            'aria-hidden',
-                            !isMobileLayout() && document.body.classList.contains('sidebar-desktop-collapsed')
-                                ? 'true'
-                                : 'false'
-                        );
-                        syncToggleIcon();
-                    });
+                    syncToggleIcon();
                 }
+
+                // Initialize Flatpickr globally for components with data-flatpickr
+                function initFlatpickr() {
+                    if (typeof flatpickr !== 'undefined') {
+                        flatpickr("[data-flatpickr]", {
+                            locale: "fr",
+                            dateFormat: "Y-m-d",
+                            altInput: true,
+                            altFormat: "d/m/Y",
+                            allowInput: true,
+                            disableMobile: true,
+                            monthSelectorType: 'dropdown',
+                            appendTo: document.body,
+                            onOpen: function(selectedDates, dateStr, instance) {
+                                instance.calendarContainer.style.zIndex = "999999";
+                            }
+                        });
+                    }
+                }
+
+                initFlatpickr();
+                window.reinitFlatpickr = initFlatpickr;
             });
         </script>
     </body>

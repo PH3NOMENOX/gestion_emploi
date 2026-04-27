@@ -8,19 +8,18 @@
 
     <header class="auth-login-header text-center mb-4 pb-4">
         <div class="d-flex justify-content-center mb-3">
-            <div class="auth-login-logo-wrap d-inline-flex align-items-center justify-content-center rounded-4 p-2 p-sm-3">
+            <div class="d-inline-flex align-items-center justify-content-center">
                 <img
                     src="{{ asset('CMC.png') }}"
                     alt="Logo CMC"
                     class="auth-login-logo"
-                    width="72"
-                    height="72"
+                    width="120"
+                    height="120"
                     style="object-fit: contain;"
                 >
             </div>
         </div>
         <h1 class="auth-login-title h4 fw-bold text-white mb-0 d-inline-flex align-items-center justify-content-center gap-2 flex-wrap">
-            <i class="bi bi-shield-lock-fill text-cmc fs-5" aria-hidden="true"></i>
             Connexion
         </h1>
     </header>

@@ -2,8 +2,7 @@
     <div class="welcome-page">
         <nav class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom border-secondary border-opacity-25">
             <a href="{{ route('home') }}" class="d-inline-flex align-items-center gap-2 text-decoration-none">
-                <img src="{{ asset('CMC.png') }}" alt="" width="40" height="40" class="rounded-2" style="object-fit: contain;">
-                <span class="fw-bold text-white fs-5">GECMC</span>
+                <img src="{{ asset('CMC.png') }}" alt="" width="52" height="52" class="rounded-2" style="object-fit: contain;">
             </a>
             <div class="d-flex flex-wrap gap-2">
                 <a href="{{ route('public.emploi') }}" class="btn btn-sm rounded-pill px-3 btn-welcome-outline">
@@ -34,20 +33,9 @@
                         </a>
                     </div>
                 </div>
-                <div class="col-lg-5 text-center text-lg-end">
-                    <div class="welcome-hero__panel d-inline-block p-4 rounded-4 text-start" style="background: var(--bg-darker); border: 1px solid var(--border-color); max-width: 20rem;">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <i class="bi bi-calendar-week fs-2 text-cmc"></i>
-                            <div>
-                                <div class="fw-bold text-white">Stagiaires</div>
-                                <div class="small text-muted">Accès direct, sans login</div>
-                            </div>
-                        </div>
-                        <p class="small text-muted mb-3">Sélectionnez votre filière et votre groupe pour afficher la semaine en cours (navigation par semaine incluse).</p>
-                        <a href="{{ route('public.emploi') }}" class="btn btn-sm btn-welcome-outline w-100 rounded-pill">
-                            Ouvrir l’emploi du temps
-                        </a>
-                    </div>
+                <div class="col-lg-5 mt-4 mt-lg-0">
+                    <p class="text-muted small text-uppercase fw-bold mb-2 letter-spacing-tight">Aperçu interactif</p>
+                    @include('partials.gecmc-welcome-animation')
                 </div>
             </div>
         </div>

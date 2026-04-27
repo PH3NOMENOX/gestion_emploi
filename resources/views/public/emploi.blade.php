@@ -79,33 +79,88 @@
             </div>
         @endif
 
-        <div class="glass-filter-bar mb-4">
+        <div class="glass-filter-bar mb-4" :style="(filiereOpen || groupeOpen) ? 'z-index: 1000' : 'z-index: 10'" x-data="{
+            filiereId: '{{ $filiereId }}',
+            groupeId: '{{ $groupeId }}',
+            filiereOpen: false,
+            groupeOpen: false,
+            filieres: {{ $filieres->map(fn($f) => ['id' => $f->id, 'nom' => $f->nom])->toJson() }},
+            allGroupes: {{ $groupes->map(fn($g) => ['id' => $g->id, 'code' => $g->code, 'filiere_id' => $g->filiere_id])->toJson() }},
+            get selectedFiliereLabel() {
+                const f = this.filieres.find(x => String(x.id) === String(this.filiereId));
+                return f ? f.nom : 'Toutes les filières';
+            },
+            get selectedGroupeLabel() {
+                const g = this.allGroupes.find(x => String(x.id) === String(this.groupeId));
+                return g ? g.code : '— Choisir un groupe —';
+            },
+            get filteredGroupes() {
+                if (!this.filiereId) return this.allGroupes;
+                return this.allGroupes.filter(g => String(g.filiere_id) === String(this.filiereId));
+            },
+            selectFiliere(id) {
+                this.filiereId = id;
+                this.filiereOpen = false;
+                // Si on change de filière, on vérifie si le groupe actuel est toujours valide
+                const g = this.allGroupes.find(x => String(x.id) === String(this.groupeId));
+                if (g && id && String(g.filiere_id) !== String(id)) {
+                    this.groupeId = '';
+                }
+            },
+            selectGroupe(id) {
+                this.groupeId = id;
+                this.groupeOpen = false;
+            }
+        }">
             <form action="{{ route('public.emploi') }}" method="GET" class="row g-3 align-items-end">
                 <input type="hidden" name="week" value="{{ $requestedDate }}">
+                <input type="hidden" name="filiere_id" :value="filiereId">
+                <input type="hidden" name="groupe_id" :value="groupeId">
+
                 <div class="col-12 col-md-4">
                     <label class="form-label text-muted small text-uppercase fw-bold">Filière</label>
-                    <select name="filiere_id" class="form-select modern-select" id="publicFiliereSelect" autocomplete="off">
-                        <option value="">Toutes les filières</option>
-                        @foreach ($filieres as $filiere)
-                            <option value="{{ $filiere->id }}" {{ (int) ($filiereId ?? 0) === (int) $filiere->id ? 'selected' : '' }}>{{ $filiere->nom }}</option>
-                        @endforeach
-                    </select>
+                    <div class="custom-select-container" @click.outside="filiereOpen = false" :style="filiereOpen ? 'z-index: 1000' : 'z-index: 1'">
+                        <button type="button" class="custom-select-trigger" @click="filiereOpen = !filiereOpen">
+                            <span x-text="selectedFiliereLabel"></span>
+                            <i class="bi bi-chevron-down opacity-50"></i>
+                        </button>
+                        <div class="glass-dropdown" x-show="filiereOpen" x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 transform scale-95" x-transition:enter-end="opacity-100 transform scale-100" style="display: none;">
+                            <div class="dropdown-item-custom" :class="!filiereId ? 'selected' : ''" @click="selectFiliere('')">
+                                Toutes les filières
+                                <i class="bi bi-check2" x-show="!filiereId"></i>
+                            </div>
+                            <template x-for="f in filieres" :key="f.id">
+                                <div class="dropdown-item-custom" :class="String(filiereId) === String(f.id) ? 'selected' : ''" @click="selectFiliere(f.id)">
+                                    <span x-text="f.nom"></span>
+                                    <i class="bi bi-check2" x-show="String(filiereId) === String(f.id)"></i>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
                 </div>
+
                 <div class="col-12 col-md-4">
                     <label class="form-label text-muted small text-uppercase fw-bold">Groupe</label>
-                    <select name="groupe_id" class="form-select modern-select" id="publicGroupeSelect" autocomplete="off">
-                        <option value="" data-filiere-id="">— Choisir un groupe —</option>
-                        @foreach ($groupes as $groupe)
-                            <option
-                                value="{{ $groupe->id }}"
-                                data-filiere-id="{{ $groupe->filiere_id }}"
-                                {{ (int) ($groupeId ?? 0) === (int) $groupe->id ? 'selected' : '' }}
-                            >
-                                {{ $groupe->code }} — {{ $groupe->filiere->nom }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <div class="custom-select-container" @click.outside="groupeOpen = false" :style="groupeOpen ? 'z-index: 1000' : 'z-index: 1'">
+                        <button type="button" class="custom-select-trigger" @click="groupeOpen = !groupeOpen">
+                            <span x-text="selectedGroupeLabel"></span>
+                            <i class="bi bi-chevron-down opacity-50"></i>
+                        </button>
+                        <div class="glass-dropdown" x-show="groupeOpen" x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 transform scale-95" x-transition:enter-end="opacity-100 transform scale-100" style="display: none;">
+                            <div class="dropdown-item-custom" :class="!groupeId ? 'selected' : ''" @click="selectGroupe('')">
+                                — Choisir un groupe —
+                                <i class="bi bi-check2" x-show="!groupeId"></i>
+                            </div>
+                            <template x-for="g in filteredGroupes" :key="g.id">
+                                <div class="dropdown-item-custom" :class="String(groupeId) === String(g.id) ? 'selected' : ''" @click="selectGroupe(g.id)">
+                                    <span x-text="g.code"></span>
+                                    <i class="bi bi-check2" x-show="String(groupeId) === String(g.id)"></i>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
                 </div>
+
                 <div class="col-12 col-md-4 d-grid d-md-flex gap-2">
                     <button type="submit" class="btn btn-modern flex-grow-1 rounded-4 fw-bold py-2">
                         <i class="bi bi-search me-2"></i>Afficher
@@ -194,6 +249,7 @@
         @endif
     </div>
 
+    @push('modals')
     <div class="modal fade" id="publicSessionModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content glass-filter-bar p-0" style="border-radius: 20px;">
@@ -232,34 +288,9 @@
             </div>
         </div>
     </div>
+    @endpush
 
     <script>
-        (function () {
-            var fil = document.getElementById('publicFiliereSelect');
-            var grp = document.getElementById('publicGroupeSelect');
-            if (!fil || !grp) return;
-
-            function syncGroupesAvecFiliere() {
-                var fid = String(fil.value || '');
-                var opts = grp.querySelectorAll('option[value]');
-                opts.forEach(function (opt) {
-                    if (!opt.value) {
-                        opt.disabled = false;
-                        return;
-                    }
-                    var gf = String(opt.getAttribute('data-filiere-id') || '');
-                    opt.disabled = fid !== '' && gf !== fid;
-                });
-                var sel = grp.options[grp.selectedIndex];
-                if (sel && sel.disabled) {
-                    grp.value = '';
-                }
-            }
-
-            fil.addEventListener('change', syncGroupesAvecFiliere);
-            syncGroupesAvecFiliere();
-        })();
-
         function openPublicSessionDetails(groupe, formateur, salle, jour, heure) {
             document.getElementById('pubModalGroupe').textContent = groupe;
             document.getElementById('pubModalFormateur').textContent = formateur;

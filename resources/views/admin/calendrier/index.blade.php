@@ -56,6 +56,9 @@
             position: relative;
             padding: 0.25rem;
             transition: background 0.3s;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
         }
 
         .calendar-cell.drag-over {
@@ -123,6 +126,8 @@
             position: relative;
             overflow: hidden;
             cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
             box-shadow: 0 4px 15px rgba(0,0,0,0.05);
             border: 1px solid var(--border-color);
             border-left: 4px solid var(--cmc-cyan);
@@ -130,6 +135,10 @@
             animation: slideUpFade 0.6s ease-out forwards;
             opacity: 0;
             transform: translateY(20px);
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
 
         .session-card::before {
@@ -139,6 +148,42 @@
             background: linear-gradient(to right, transparent, rgba(255,255,255,0.05), transparent);
             transform: skewX(-20deg);
             transition: all 0.5s ease;
+            pointer-events: none;
+        }
+
+        .session-card-drag-hint {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            align-self: stretch;
+            margin: -0.15rem 0.35rem -0.15rem -0.35rem;
+            padding: 0 0.2rem;
+            border-radius: 6px;
+            color: rgba(49, 172, 193, 0.85);
+            cursor: grab;
+            line-height: 1;
+        }
+        .session-card-drag-hint:hover {
+            background: rgba(49, 172, 193, 0.12);
+            color: var(--cmc-cyan);
+        }
+        .session-card-drag-hint:active {
+            cursor: grabbing;
+        }
+        .session-card-row-top {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.25rem;
+            margin-bottom: 0.35rem;
+        }
+        .session-card-row-top .session-card-top-badges {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .session-card:active {
+            cursor: pointer;
         }
 
         .session-card:hover {
@@ -209,35 +254,36 @@
                 <input type="hidden" name="week" value="{{ $requestedDate }}">
                 <div class="@if(auth()->user()->role === 'formateur') col-md-4 @else col-md-3 @endif">
                     <label class="form-label text-muted small text-uppercase fw-bold"><i class="bi bi-diagram-3 me-2"></i>Filière</label>
-                    <select name="filiere_id" class="form-select modern-select" id="filiereSelect">
-                        <option value="">Toutes les filières</option>
-                        @foreach($filieres as $filiere)
-                            <option value="{{ $filiere->id }}" {{ request('filiere_id') == $filiere->id ? 'selected' : '' }}>{{ $filiere->nom }}</option>
-                        @endforeach
-                    </select>
+                    <x-modern-select 
+                        name="filiere_id" 
+                        id="filiereSelect"
+                        :options="$filieres->map(fn($f) => ['id' => $f->id, 'nom' => $f->nom])"
+                        :selected="request('filiere_id')"
+                        placeholder="Toutes les filières"
+                    />
                 </div>
                 
                 <div class="@if(auth()->user()->role === 'formateur') col-md-4 @else col-md-3 @endif">
                     <label class="form-label text-muted small text-uppercase fw-bold"><i class="bi bi-people me-2"></i>Groupe</label>
-                    <select name="groupe_id" class="form-select modern-select" id="groupeSelect">
-                        <option value="">Tous les groupes</option>
-                        @foreach($groupes as $groupe)
-                            @if(!request('filiere_id') || $groupe->filiere_id == request('filiere_id'))
-                                <option value="{{ $groupe->id }}" {{ request('groupe_id') == $groupe->id ? 'selected' : '' }}>{{ $groupe->code }}</option>
-                            @endif
-                        @endforeach
-                    </select>
+                    <x-modern-select 
+                        name="groupe_id" 
+                        id="groupeSelect"
+                        :options="$groupes->filter(fn($g) => !request('filiere_id') || $g->filiere_id == request('filiere_id'))->map(fn($g) => ['id' => $g->id, 'label' => $g->code])"
+                        :selected="request('groupe_id')"
+                        placeholder="Tous les groupes"
+                    />
                 </div>
 
                 @unless(auth()->user()->role === 'formateur')
                 <div class="col-md-3">
                     <label class="form-label text-muted small text-uppercase fw-bold"><i class="bi bi-person-badge me-2"></i>Formateur</label>
-                    <select name="formateur_id" class="form-select modern-select" id="formateurSelect">
-                        <option value="">Tous les formateurs</option>
-                        @foreach($formateurs as $formateur)
-                            <option value="{{ $formateur->id }}" {{ request('formateur_id') == $formateur->id ? 'selected' : '' }}>{{ $formateur->nom }} {{ $formateur->prenom }}</option>
-                        @endforeach
-                    </select>
+                    <x-modern-select 
+                        name="formateur_id" 
+                        id="formateurSelect"
+                        :options="$formateurs->map(fn($f) => ['id' => $f->id, 'label' => $f->nom . ' ' . $f->prenom])"
+                        :selected="request('formateur_id')"
+                        placeholder="Tous les formateurs"
+                    />
                 </div>
                 @endunless
 
@@ -264,121 +310,126 @@
                 '2eme annee' => '2ᵉ année',
             ];
         @endphp
-        <div class="export-multi-pdf-card">
-            <header class="export-multi-pdf-card__intro position-relative" style="z-index: 1;">
-                <div class="export-multi-pdf-card__intro-top">
-                    <div class="export-multi-pdf-card__icon" aria-hidden="true">
-                        <i class="bi bi-collection"></i>
+        <details class="export-section-collapse">
+            <summary class="export-section-toggle">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="export-toggle-icon">
+                        <i class="bi bi-file-earmark-pdf"></i>
                     </div>
-                    <div class="export-multi-pdf-card__intro-text min-w-0">
-                        <h3 class="export-multi-pdf-card__title text-white mb-2 mb-lg-1">Export PDF — plusieurs groupes</h3>
-                        <span class="export-multi-pdf-card__badge"><i class="bi bi-diagram-3-fill"></i> Par filière &amp; niveau</span>
+                    <div class="min-w-0">
+                        <h4 class="m-0 fw-bold text-white fs-6">Options d'Exportation PDF</h4>
+                        <p class="m-0 text-muted small text-truncate">Regrouper par filière & niveau pour impression</p>
                     </div>
                 </div>
-                <p class="export-multi-pdf-card__help text-muted mb-0">
-                    Regroupement par <strong class="text-light">filière</strong> puis <strong class="text-light">1ʳᵉ / 2ᵉ année</strong> (comme des groupes par niveau). Raccourcis pour cocher une filière ou un niveau, puis <strong class="text-light">Exporter la sélection</strong> — un PDF, une page par groupe, <strong class="text-light">semaine affichée</strong>.
-                </p>
-            </header>
+                <div class="export-toggle-chevron">
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+            </summary>
 
-            <form action="{{ route('calendrier.export-multiple') }}" method="POST" target="_blank" id="exportMultiPdfForm" class="export-multi-pdf-card__form position-relative" style="z-index: 1;">
-                @csrf
-                <input type="hidden" name="week" value="{{ $requestedDate }}">
-                <div class="row export-multi-pdf-card__main-row g-3 g-lg-4 align-items-stretch">
-                    <div class="col-12 col-lg-8 export-multi-pdf-card__col-list">
-                        <div class="export-multi-pdf-card__toolbar">
-                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill export-multi-pdf-card__toolbar-btn" data-export-bulk="all">
-                                <i class="bi bi-check2-square me-1"></i>Tout sélectionner
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill export-multi-pdf-card__toolbar-btn" data-export-bulk="none">
-                                <i class="bi bi-square me-1"></i>Tout désélectionner
-                            </button>
-                        </div>
+            <div class="export-multi-pdf-card mt-0">
+                <form action="{{ route('calendrier.export-multiple') }}" method="POST" target="_blank" id="exportMultiPdfForm" class="export-multi-pdf-card__form position-relative" style="z-index: 1;">
+                    @csrf
+                    <input type="hidden" name="week" value="{{ $requestedDate }}">
+                    <div class="row export-multi-pdf-card__main-row g-3 g-lg-4 align-items-stretch">
+                        <div class="col-12 export-multi-pdf-card__col-list">
+                            <div class="export-multi-pdf-card__toolbar">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill export-multi-pdf-card__toolbar-btn" data-export-bulk="all">
+                                    <i class="bi bi-check2-square me-1"></i>Tout sélectionner
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill export-multi-pdf-card__toolbar-btn" data-export-bulk="none">
+                                    <i class="bi bi-square me-1"></i>Tout désélectionner
+                                </button>
+                            </div>
 
-                        <div class="export-multi-pdf-card__list-scroll">
-                            @php $exportPdfFirstFiliereOpen = true; @endphp
-                            @foreach($filieres->sortBy('nom') as $filiere)
-                                @php
-                                    $grsFiliere = $groupes->where('filiere_id', $filiere->id)->sortBy('code');
-                                @endphp
-                                @if($grsFiliere->isEmpty())
-                                    @continue
-                                @endif
-                                <details class="export-multi-pdf-card__details" @if($exportPdfFirstFiliereOpen) open @endif>
-                                    @php $exportPdfFirstFiliereOpen = false; @endphp
-                                    <summary class="export-multi-pdf-card__summary">
-                                        <i class="bi bi-diagram-3 text-cmc"></i>
-                                        <span class="fw-bold text-white">{{ $filiere->nom }}</span>
-                                        <span class="text-muted small">· {{ $grsFiliere->count() }} groupe(s)</span>
-                                        <span class="export-multi-pdf-card__summary-chevron"><i class="bi bi-chevron-down"></i></span>
-                                    </summary>
-                                    <div class="export-multi-pdf-card__details-body">
-                                        <div class="export-multi-pdf-card__filiere-bulk pt-0">
-                                            <button type="button" class="btn-export-bulk" data-export-bulk="filiere" data-filiere-id="{{ $filiere->id }}" title="Cocher tous les groupes de cette filière">
-                                                <i class="bi bi-ui-checks-grid me-1"></i>Toute la filière
-                                            </button>
-                                            @if($grsFiliere->where('annee', '1ere annee')->isNotEmpty())
-                                                <button type="button" class="btn-export-bulk btn-export-bulk--ghost" data-export-bulk="filiere-annee" data-filiere-id="{{ $filiere->id }}" data-annee="1ere annee">
-                                                    1ʳᵉ année seulement
+                            <div class="export-multi-pdf-card__list-scroll">
+                                @php $exportPdfFirstFiliereOpen = true; @endphp
+                                @foreach($filieres->sortBy('nom') as $filiere)
+                                    @php
+                                        $grsFiliere = $groupes->where('filiere_id', $filiere->id)->sortBy('code');
+                                    @endphp
+                                    @if($grsFiliere->isEmpty())
+                                        @continue
+                                    @endif
+                                    <details class="export-multi-pdf-card__details" @if($exportPdfFirstFiliereOpen) open @endif>
+                                        @php $exportPdfFirstFiliereOpen = false; @endphp
+                                        <summary class="export-multi-pdf-card__summary">
+                                            <i class="bi bi-diagram-3 text-cmc"></i>
+                                            <span class="fw-bold text-white">{{ $filiere->nom }}</span>
+                                            <span class="text-muted small">· {{ $grsFiliere->count() }} groupe(s)</span>
+                                            <span class="export-multi-pdf-card__summary-chevron"><i class="bi bi-chevron-down"></i></span>
+                                        </summary>
+                                        <div class="export-multi-pdf-card__details-body">
+                                            <div class="export-multi-pdf-card__filiere-bulk pt-0">
+                                                <button type="button" class="btn-export-bulk" data-export-bulk="filiere" data-filiere-id="{{ $filiere->id }}" title="Cocher tous les groupes de cette filière">
+                                                    <i class="bi bi-ui-checks-grid me-1"></i>Toute la filière
                                                 </button>
-                                            @endif
-                                            @if($grsFiliere->where('annee', '2eme annee')->isNotEmpty())
-                                                <button type="button" class="btn-export-bulk btn-export-bulk--ghost" data-export-bulk="filiere-annee" data-filiere-id="{{ $filiere->id }}" data-annee="2eme annee">
-                                                    2ᵉ année seulement
-                                                </button>
-                                            @endif
-                                        </div>
-
-                                        @foreach($anneeLabels as $anneeKey => $anneeTitre)
-                                            @php $yearGroups = $grsFiliere->where('annee', $anneeKey); @endphp
-                                            @if($yearGroups->isEmpty())
-                                                @continue
-                                            @endif
-                                            <div class="export-multi-pdf-card__year">
-                                                <div class="export-multi-pdf-card__year-head">
-                                                    @if($anneeKey === '1ere annee')
-                                                        <i class="bi bi-mortarboard text-cmc"></i>
-                                                    @else
-                                                        <i class="bi bi-mortarboard-fill text-cmc"></i>
-                                                    @endif
-                                                    <span class="text-white fw-semibold">{{ $anneeTitre }}</span>
-                                                    <button type="button" class="btn-export-bulk" data-export-bulk="filiere-annee" data-filiere-id="{{ $filiere->id }}" data-annee="{{ $anneeKey }}" title="Cocher uniquement ce niveau">
-                                                        Cocher {{ $anneeTitre }}
+                                                @if($grsFiliere->where('annee', '1ere annee')->isNotEmpty())
+                                                    <button type="button" class="btn-export-bulk btn-export-bulk--ghost" data-export-bulk="filiere-annee" data-filiere-id="{{ $filiere->id }}" data-annee="1ere annee">
+                                                        1ʳᵉ année seulement
                                                     </button>
-                                                </div>
-                                                @foreach($yearGroups as $groupe)
-                                                    <label class="export-multi-pdf-card__row text-light small mb-0">
-                                                        <input
-                                                            type="checkbox"
-                                                            name="groupe_ids[]"
-                                                            value="{{ $groupe->id }}"
-                                                            class="groupe-export-cb form-check-input flex-shrink-0 mt-0"
-                                                            data-filiere-id="{{ $filiere->id }}"
-                                                            data-annee="{{ $groupe->annee }}"
-                                                        >
-                                                        <span class="min-w-0">
-                                                            <span class="text-white fw-semibold">{{ $groupe->code }}</span>
-                                                            <span class="text-muted ms-1">({{ $anneeTitre }})</span>
-                                                        </span>
-                                                    </label>
-                                                @endforeach
+                                                @endif
+                                                @if($grsFiliere->where('annee', '2eme annee')->isNotEmpty())
+                                                    <button type="button" class="btn-export-bulk btn-export-bulk--ghost" data-export-bulk="filiere-annee" data-filiere-id="{{ $filiere->id }}" data-annee="2eme annee">
+                                                        2ᵉ année seulement
+                                                    </button>
+                                                @endif
                                             </div>
-                                        @endforeach
-                                    </div>
-                                </details>
-                            @endforeach
+
+                                            @foreach($anneeLabels as $anneeKey => $anneeTitre)
+                                                @php $yearGroups = $grsFiliere->where('annee', $anneeKey); @endphp
+                                                @if($yearGroups->isEmpty())
+                                                    @continue
+                                                @endif
+                                                <div class="export-multi-pdf-card__year">
+                                                    <div class="export-multi-pdf-card__year-head">
+                                                        @if($anneeKey === '1ere annee')
+                                                            <i class="bi bi-mortarboard text-cmc"></i>
+                                                        @else
+                                                            <i class="bi bi-mortarboard-fill text-cmc"></i>
+                                                        @endif
+                                                        <span class="text-white fw-semibold">{{ $anneeTitre }}</span>
+                                                        <button type="button" class="btn-export-bulk" data-export-bulk="filiere-annee" data-filiere-id="{{ $filiere->id }}" data-annee="{{ $anneeKey }}" title="Cocher uniquement ce niveau">
+                                                            Cocher {{ $anneeTitre }}
+                                                        </button>
+                                                    </div>
+                                                    @foreach($yearGroups as $groupe)
+                                                        <label class="export-multi-pdf-card__row text-light small mb-0">
+                                                            <input
+                                                                type="checkbox"
+                                                                name="groupe_ids[]"
+                                                                value="{{ $groupe->id }}"
+                                                                class="groupe-export-cb form-check-input flex-shrink-0 mt-0"
+                                                                data-filiere-id="{{ $filiere->id }}"
+                                                                data-annee="{{ $groupe->annee }}"
+                                                            >
+                                                            <span class="min-w-0">
+                                                                <span class="text-white fw-semibold">{{ $groupe->code }}</span>
+                                                                <span class="text-muted ms-1">({{ $anneeTitre }})</span>
+                                                            </span>
+                                                        </label>
+                                                    @endforeach
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </details>
+                                @endforeach
+                            </div>
                         </div>
+                        <aside class="col-12 export-multi-pdf-card__col-aside d-flex flex-row flex-wrap align-items-center justify-content-between gap-3 mt-3">
+                            <div class="export-multi-pdf-card__aside-hint text-muted small">
+                                <i class="bi bi-info-circle me-1"></i>Cochez les groupes ci-dessus, puis exportez la sélection.
+                            </div>
+                            <button type="submit" class="btn export-multi-pdf-card__submit px-5 py-2.5 rounded-4 d-flex align-items-center justify-content-center gap-2 text-white">
+                                <i class="bi bi-file-earmark-pdf-fill export-multi-pdf-card__submit-icon"></i>
+                                <span class="export-multi-pdf-card__submit-label">Exporter la sélection PDF</span>
+                            </button>
+                        </aside>
                     </div>
-                    <aside class="col-12 col-lg-4 export-multi-pdf-card__col-aside d-flex flex-column gap-3">
-                        <div class="export-multi-pdf-card__aside-hint text-muted small d-none d-lg-block">
-                            Semaine du calendrier · cochez les groupes à gauche, puis exportez.
-                        </div>
-                        <button type="submit" class="btn export-multi-pdf-card__submit w-100 rounded-4 d-flex align-items-center justify-content-center gap-2 text-white mt-lg-auto">
-                            <i class="bi bi-file-earmark-pdf-fill export-multi-pdf-card__submit-icon"></i>
-                            <span class="export-multi-pdf-card__submit-label">Exporter la sélection</span>
-                        </button>
-                    </aside>
-                </div>
-            </form>
+                </form>
+            </div>
+        </details>
+
+
             <script>
                 (function () {
                     var form = document.getElementById('exportMultiPdfForm');
@@ -409,7 +460,6 @@
                     });
                 })();
             </script>
-        </div>
         @endif
 
         @if($errors->any())
@@ -455,35 +505,59 @@
                          data-date="{{ $dateKey }}" 
                          data-heure="{{ $debut }}"
                          @if(auth()->user()->role === 'admin')
+                         ondragenter="allowDrop(event)"
                          ondragover="allowDrop(event)" 
+                         ondragleave="dragLeaveCell(event)"
                          ondrop="drop(event)"
                          onclick="quickAddSeance('{{ $dateKey }}', '{{ $debut }}')"
                          @endif
                          >
                         @if(count($timetable[$dateKey][$debut]) > 0)
                             @foreach($timetable[$dateKey][$debut] as $seance)
-                                <!-- Advanced JS Card -->
-                                <div class="session-card mb-2" 
-                                     @if(auth()->user()->role === 'admin')
-                                     draggable="true"
-                                     ondragstart="drag(event)"
-                                     @endif
+                                @php
+                                    $sessionPayload = [
+                                        'id' => $seance->id,
+                                        'groupe_code' => $seance->groupe->code,
+                                        'formateur_label' => trim($seance->formateur->prenom.' '.$seance->formateur->nom),
+                                        'formateur_nom' => $seance->formateur->nom,
+                                        'formateur_initials' => mb_substr($seance->formateur->prenom, 0, 1).mb_substr($seance->formateur->nom, 0, 1),
+                                        'salle_code' => $seance->salle->code,
+                                        'date_seance' => $seance->date_seance->format('Y-m-d'),
+                                        'heure_debut' => \App\Models\Seance::canonicalSlotHeureDebut($seance->heure_debut),
+                                        'jour_label' => $label,
+                                        'creneau_label' => $cLabel,
+                                    ];
+                                @endphp
+                                <div class="session-card"
+                                     draggable="false"
                                      id="seance-{{ $seance->id }}"
                                      data-seance-id="{{ $seance->id }}"
-                                     onclick="event.stopPropagation(); openSessionDetails('{{ $seance->id }}', '{{ $seance->groupe->code }}', '{{ $seance->formateur->prenom }} {{ $seance->formateur->nom }}', '{{ $seance->salle->code }}', '{{ $label }}', '{{ $cLabel }}')">
-                                    
-                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                     data-session="{{ e(json_encode($sessionPayload, JSON_UNESCAPED_UNICODE)) }}">
+                                    <div class="session-card-row-top">
+                                        @if(auth()->user()->role === 'admin')
+                                        <span class="session-card-drag-hint"
+                                              draggable="true"
+                                              ondragstart="drag(event, this.closest('.session-card'))"
+                                              ondragend="dragEnd(event, this.closest('.session-card'))"
+                                              title="Glisser pour déplacer la séance"
+                                              role="button"
+                                              tabindex="0">
+                                            <i class="bi bi-grip-vertical fs-5"></i>
+                                        </span>
+                                        @endif
+                                        <div class="session-card-top-badges d-flex justify-content-between align-items-start">
                                         <span class="badge rounded-pill" style="background-color: rgba(49, 172, 193, 0.2); color: #31acc1; font-size: 0.75rem; border: 1px solid rgba(49, 172, 193, 0.3);">
                                             {{ $seance->groupe->code }}
                                         </span>
                                         <span class="badge bg-dark border border-secondary text-light" style="font-size: 0.7rem;">
                                             <i class="bi bi-door-open me-1"></i>{{ $seance->salle->code }}
                                         </span>
+                                        </div>
                                     </div>
                                     
                                     <div class="d-flex align-items-center text-light" style="font-size: 0.75rem;">
                                         <div class="rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 24px; height: 24px; background: linear-gradient(45deg, #31acc1, #207583); font-weight: bold; font-size: 0.65rem;">
-                                            {{ substr($seance->formateur->prenom, 0, 1) }}{{ substr($seance->formateur->nom, 0, 1) }}
+                                            {{ mb_substr($seance->formateur->prenom, 0, 1) }}{{ mb_substr($seance->formateur->nom, 0, 1) }}
                                         </div>
                                         <span class="text-truncate">Pr. {{ $seance->formateur->nom }}</span>
                                     </div>
@@ -560,7 +634,7 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <form action="{{ route('seances.store') }}" method="POST" class="row g-4">
+                    <form id="calQuickAddForm" action="{{ route('seances.store') }}" method="POST" class="row g-4">
                         @csrf
                         <input type="hidden" name="from_calendrier" value="1">
                         @if(request()->filled('filiere_id'))
@@ -574,41 +648,42 @@
                         @endif
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Groupe</label>
-                            <select name="groupe_id" class="form-select modern-select w-100" required>
-                                @foreach($groupes as $g)
-                                    <option value="{{ $g->id }}">{{ $g->code }} ({{ $g->filiere->nom }})</option>
-                                @endforeach
-                            </select>
+                            <x-modern-select 
+                                name="groupe_id" 
+                                :options="$groupes->map(fn($g) => ['id' => $g->id, 'label' => $g->code . ' (' . $g->filiere->nom . ')'])"
+                                placeholder="Choisir un groupe"
+                            />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Formateur</label>
-                            <select name="formateur_id" id="modalFormateurSelect" class="form-select modern-select w-100" required>
-                                <option value="">Choisir un formateur</option>
-                                @foreach($formateurs as $f)
-                                    <option value="{{ $f->id }}" data-preferred-salle="{{ $f->salle_id }}">{{ $f->prenom }} {{ $f->nom }}</option>
-                                @endforeach
-                            </select>
+                            <x-modern-select 
+                                name="formateur_id" 
+                                id="modalFormateurSelect"
+                                :options="$formateurs->map(fn($f) => ['id' => $f->id, 'label' => $f->prenom . ' ' . $f->nom])"
+                                placeholder="Choisir un formateur"
+                            />
                         </div>
                         <div class="col-12">
                             <label class="form-label text-muted small text-uppercase fw-bold">Salle</label>
-                            <select name="salle_id" id="modalSalleSelect" class="form-select modern-select w-100" required>
-                                @foreach($salles as $s)
-                                    <option value="{{ $s->id }}">{{ $s->code }} - {{ $s->type }}</option>
-                                @endforeach
-                            </select>
+                            <x-modern-select 
+                                name="salle_id" 
+                                id="modalSalleSelect"
+                                :options="$salles->map(fn($s) => ['id' => $s->id, 'label' => $s->code . ' - ' . $s->type])"
+                                placeholder="Choisir une salle"
+                            />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Date de la séance</label>
-                            <input type="date" name="date_seance" id="quickAddDate" class="form-control modern-select w-100" required>
+                            <input type="text" name="date_seance" id="quickAddDate" class="form-control modern-select w-100" data-flatpickr required placeholder="Date séance">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Créneau</label>
-                            <select name="creneau" id="quickAddSlot" class="form-select modern-select w-100" required>
-                                <option value="08:30-11:00" id="slot-08:30:00">Séance 1 : 08h30 – 11h00</option>
-                                <option value="11:00-13:30" id="slot-11:00:00">Séance 2 : 11h00 – 13h30</option>
-                                <option value="13:30-16:00" id="slot-13:30:00">Séance 3 : 13h30 – 16h00</option>
-                                <option value="16:00-18:30" id="slot-16:00:00">Séance 4 : 16h00 – 18h30</option>
-                            </select>
+                            <x-modern-select 
+                                name="creneau" 
+                                id="quickAddSlot"
+                                :options="[['id' => '08:30-11:00', 'label' => 'Séance 1 : 08h30 – 11h00'], ['id' => '11:00-13:30', 'label' => 'Séance 2 : 11h00 – 13h30'], ['id' => '13:30-16:00', 'label' => 'Séance 3 : 13h30 – 16h00'], ['id' => '16:00-18:30', 'label' => 'Séance 4 : 16h00 – 18h30']]"
+                                placeholder="Choisir un créneau"
+                            />
                         </div>
                         <div class="col-12 d-none" id="salleOccupationWrap">
                             <div class="alert alert-warning border border-warning shadow-sm py-2 px-3 mb-0 small d-flex align-items-start gap-2" role="alert">
@@ -640,6 +715,9 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        const calIsAdmin = @json(auth()->user()->role === 'admin');
+        let calDetailSeanceId = null;
+
         // UX: Auto-submit form 
         const selects = document.querySelectorAll('.modern-select');
         const spinner = document.getElementById('loadingSpinner');
@@ -658,15 +736,23 @@
         const sessionModal = new bootstrap.Modal(document.getElementById('sessionModal'));
         const addModalEl = document.getElementById('addModal');
         const addModal = addModalEl ? new bootstrap.Modal(addModalEl) : null;
+        if (addModalEl) {
+            addModalEl.addEventListener('shown.bs.modal', function () {
+                const di = document.getElementById('quickAddDate');
+                if (di && di.value && di._flatpickr) {
+                    di._flatpickr.setDate(di.value, false);
+                }
+            });
+        }
         
         function openSessionDetails(id, groupe, formateur, salle, jour, heure) {
+            calDetailSeanceId = String(id);
             document.getElementById('modalGroupe').innerText = groupe;
             document.getElementById('modalFormateur').innerText = formateur;
             document.getElementById('modalSalle').innerText = salle;
             document.getElementById('modalJour').innerText = jour;
             document.getElementById('modalHeure').innerText = heure;
             
-            // Set delete form action
             const deleteForm = document.getElementById('deleteSessionForm');
             if(deleteForm) {
                 deleteForm.action = `/seances/${id}`;
@@ -688,9 +774,51 @@
                 background: '#1a1a1a',
                 color: '#fff'
             }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('deleteSessionForm').submit();
-                }
+                if (!result.isConfirmed) return;
+                const id = calDetailSeanceId;
+                if (!id) return;
+                spinner.classList.remove('d-none');
+                const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                fetch('/seances/' + encodeURIComponent(id), {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': token || '{{ csrf_token() }}',
+                    },
+                    credentials: 'same-origin',
+                })
+                .then(async (res) => {
+                    const data = await res.json().catch(() => ({}));
+                    spinner.classList.add('d-none');
+                    if (!res.ok) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Erreur',
+                            text: data.message || 'Suppression impossible.',
+                            background: '#1a1a1a',
+                            color: '#fff'
+                        });
+                        return;
+                    }
+                    const el = document.getElementById('seance-' + id);
+                    if (el) el.remove();
+                    sessionModal.hide();
+                    calDetailSeanceId = null;
+                    Toast.fire({
+                        icon: 'success',
+                        title: data.message || 'Séance supprimée avec succès.'
+                    });
+                })
+                .catch(() => {
+                    spinner.classList.add('d-none');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Erreur réseau',
+                        background: '#1a1a1a',
+                        color: '#fff'
+                    });
+                });
             });
         }
 
@@ -717,22 +845,55 @@
             });
         }
 
+        /** Aligne l’heure de grille (ex. 08:30:00) sur l’id du composant modern-select (ex. 08:30-11:00) */
+        function mapGridHeureToCreneauId(heure) {
+            const key = (heure || '').trim();
+            const map = {
+                '08:30:00': '08:30-11:00',
+                '11:00:00': '11:00-13:30',
+                '13:30:00': '13:30-16:00',
+                '16:00:00': '16:00-18:30',
+            };
+            if (map[key]) return map[key];
+            const prefix = key.length >= 5 ? key.substring(0, 5) : key;
+            const byPrefix = {
+                '08:30': '08:30-11:00',
+                '11:00': '11:00-13:30',
+                '13:30': '13:30-16:00',
+                '16:00': '16:00-18:30',
+            };
+            return byPrefix[prefix] || '08:30-11:00';
+        }
+
+        /** Créneau : composant modern-select (input hidden + Alpine), pas un select HTML natif */
+        function setQuickAddCreneauValue(creneauId) {
+            const input = document.getElementById('quickAddSlot');
+            if (!input) return;
+            input.value = creneauId;
+            const wrap = input.closest('.custom-select-container');
+            if (wrap && typeof window.Alpine !== 'undefined' && typeof Alpine.$data === 'function') {
+                try {
+                    const data = Alpine.$data(wrap);
+                    if (data && Object.prototype.hasOwnProperty.call(data, 'value')) {
+                        data.value = creneauId;
+                    }
+                } catch (e) { /* noop */ }
+            }
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
         // Direct Add (Click on Empty Cell)
         function quickAddSeance(date, heure) {
             if (!addModal) return;
-            document.getElementById('quickAddDate').value = date;
-            
-            // Auto-select correct slot
-            const slotValue = heure.substring(0, 5) + '-' + addMinutes(heure, 150);
-            document.getElementById('quickAddSlot').value = slotValue.replace(':', 'h').replace(':', 'h'); // Match display if needed
-            // Actually the value in select is "08:30-11:00"
-            const select = document.getElementById('quickAddSlot');
-            for(let opt of select.options) {
-                if(opt.value.startsWith(heure.substring(0, 5))) {
-                    opt.selected = true;
-                    break;
+            const dateInput = document.getElementById('quickAddDate');
+            if (dateInput) {
+                dateInput.value = date;
+                if (dateInput._flatpickr) {
+                    dateInput._flatpickr.setDate(date, false);
                 }
             }
+            setQuickAddCreneauValue(mapGridHeureToCreneauId(heure));
             addModal.show();
         }
 
@@ -818,21 +979,43 @@
             });
         }
 
-        function addMinutes(time, mins) {
-            let [h, m] = time.split(':').map(Number);
-            let d = new Date(0,0,0, h, m + mins);
-            return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
-        }
-
-        // Drag & Drop Implementation
+        // Drag & Drop (depuis la poignée uniquement — le corps de la carte ouvre le détail au clic)
         function allowDrop(ev) {
             ev.preventDefault();
+            ev.dataTransfer.dropEffect = 'move';
             ev.currentTarget.classList.add('drag-over');
         }
 
-        function drag(ev) {
-            ev.dataTransfer.setData("text", ev.target.dataset.seanceId);
-            ev.target.style.opacity = '0.4';
+        function dragLeaveCell(ev) {
+            const cell = ev.currentTarget;
+            const rel = ev.relatedTarget;
+            if (rel && cell.contains(rel)) return;
+            cell.classList.remove('drag-over');
+        }
+
+        function drag(ev, cardEl) {
+            const card = cardEl || ev.currentTarget.closest('.session-card');
+            if (!card || !card.dataset.seanceId) return;
+            ev.dataTransfer.setData('text/plain', card.dataset.seanceId);
+            ev.dataTransfer.setData('text', card.dataset.seanceId);
+            ev.dataTransfer.effectAllowed = 'move';
+            try {
+                if (ev.dataTransfer && typeof ev.dataTransfer.setDragImage === 'function') {
+                    ev.dataTransfer.setDragImage(card, 24, 20);
+                }
+            } catch (e) { /* certains navigateurs restreignent setDragImage */ }
+            card.style.opacity = '0.5';
+            document.querySelectorAll('.session-card').forEach((el) => {
+                if (el !== card) el.style.pointerEvents = 'none';
+            });
+        }
+
+        function dragEnd(ev, cardEl) {
+            const card = cardEl || ev.currentTarget.closest('.session-card');
+            if (card) card.style.opacity = '1';
+            document.querySelectorAll('.session-card').forEach((el) => {
+                el.style.pointerEvents = '';
+            });
         }
 
         function drop(ev) {
@@ -840,14 +1023,19 @@
             const cell = ev.currentTarget;
             cell.classList.remove('drag-over');
             
-            const seanceId = ev.dataTransfer.getData("text");
-            const newDate = cell.dataset.date;
-            const newHeure = cell.dataset.heure;
+            const seanceId = ev.dataTransfer.getData('text') || ev.dataTransfer.getData('text/plain');
+            const newDate = cell.getAttribute('data-date');
+            const newHeure = cell.getAttribute('data-heure');
+            if (!seanceId || !newDate || !newHeure) {
+                spinner.classList.add('d-none');
+                Toast.fire({
+                    icon: 'error',
+                    title: 'Impossible de lire la case cible (date ou créneau manquant).'
+                });
+                return;
+            }
             
             moveSeance(seanceId, newDate, newHeure);
-            
-            // Reset opacity of the dragged element
-            document.getElementById('seance-' + seanceId).style.opacity = '1';
         }
 
         // Global Toast Configuration
@@ -865,6 +1053,149 @@
             }
         });
 
+        function escapeHtml(str) {
+            if (str == null) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function findCalendarCell(dateStr, heureDebut) {
+            return document.querySelector('.calendar-cell[data-date="' + dateStr + '"][data-heure="' + heureDebut + '"]');
+        }
+
+        function buildSessionCardEl(s) {
+            const wrap = document.createElement('div');
+            wrap.className = 'session-card';
+            wrap.id = 'seance-' + s.id;
+            wrap.setAttribute('data-seance-id', String(s.id));
+            wrap.setAttribute('data-session', JSON.stringify(s));
+            wrap.setAttribute('draggable', 'false');
+            const dragHintHtml = calIsAdmin
+                ? '<span class="session-card-drag-hint" draggable="true" title="Glisser pour déplacer la séance" role="button" tabindex="0">' +
+                    '<i class="bi bi-grip-vertical fs-5"></i></span>'
+                : '';
+            wrap.innerHTML =
+                '<div class="session-card-row-top">' +
+                    dragHintHtml +
+                    '<div class="session-card-top-badges d-flex justify-content-between align-items-start">' +
+                        '<span class="badge rounded-pill" style="background-color: rgba(49, 172, 193, 0.2); color: #31acc1; font-size: 0.75rem; border: 1px solid rgba(49, 172, 193, 0.3);">' +
+                            escapeHtml(s.groupe_code) +
+                        '</span>' +
+                        '<span class="badge bg-dark border border-secondary text-light" style="font-size: 0.7rem;">' +
+                            '<i class="bi bi-door-open me-1"></i>' + escapeHtml(s.salle_code) +
+                        '</span>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="d-flex align-items-center text-light" style="font-size: 0.75rem;">' +
+                    '<div class="rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 24px; height: 24px; background: linear-gradient(45deg, #31acc1, #207583); font-weight: bold; font-size: 0.65rem;">' +
+                        escapeHtml(s.formateur_initials) +
+                    '</div>' +
+                    '<span class="text-truncate">Pr. ' + escapeHtml(s.formateur_nom) + '</span>' +
+                '</div>';
+            if (calIsAdmin) {
+                const hint = wrap.querySelector('.session-card-drag-hint');
+                if (hint) {
+                    hint.addEventListener('dragstart', (e) => drag(e, wrap));
+                    hint.addEventListener('dragend', (e) => dragEnd(e, wrap));
+                }
+            }
+            return wrap;
+        }
+
+        function appendSessionCard(s) {
+            const cell = findCalendarCell(s.date_seance, s.heure_debut);
+            if (!cell) return;
+            cell.appendChild(buildSessionCardEl(s));
+        }
+
+        function applyMoveToDom(s) {
+            const cell = findCalendarCell(s.date_seance, s.heure_debut);
+            if (!cell) {
+                window.location.reload();
+                return;
+            }
+            const oldEl = document.getElementById('seance-' + s.id);
+            const neu = buildSessionCardEl(s);
+            if (oldEl) oldEl.remove();
+            cell.appendChild(neu);
+        }
+
+        const calGridEl = document.querySelector('.calendar-grid');
+        if (calGridEl) {
+            calGridEl.addEventListener('click', function(ev) {
+                const card = ev.target.closest('.session-card');
+                if (!card) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                let s;
+                try {
+                    s = JSON.parse(card.getAttribute('data-session') || '{}');
+                } catch (e) {
+                    return;
+                }
+                if (!s.id) return;
+                openSessionDetails(
+                    String(s.id),
+                    s.groupe_code,
+                    s.formateur_label,
+                    s.salle_code,
+                    s.jour_label,
+                    s.creneau_label
+                );
+            }, true);
+        }
+
+        @if(auth()->user()->role === 'admin')
+        (function bindCalQuickAddAjax() {
+            const calQuickAddForm = document.getElementById('calQuickAddForm');
+            if (!calQuickAddForm || !addModal) return;
+            calQuickAddForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                spinner.classList.remove('d-none');
+                try {
+                    const fd = new FormData(calQuickAddForm);
+                    const res = await fetch(calQuickAddForm.action, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': token || '{{ csrf_token() }}',
+                        },
+                        body: fd,
+                        credentials: 'same-origin',
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        let msg = data.message || data.error || '';
+                        if (!msg && data.errors) msg = Object.values(data.errors).flat().join(' ');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Impossible d’ajouter',
+                            text: msg || 'Erreur de validation.',
+                            background: '#1a1a1a',
+                            color: '#fff',
+                        });
+                        return;
+                    }
+                    if (data.seance) {
+                        appendSessionCard(data.seance);
+                        addModal.hide();
+                        Toast.fire({ icon: 'success', title: data.success || 'Séance planifiée.' });
+                    }
+                } catch (err) {
+                    console.error(err);
+                    Swal.fire({ icon: 'error', title: 'Erreur réseau', background: '#1a1a1a', color: '#fff' });
+                } finally {
+                    spinner.classList.add('d-none');
+                }
+            });
+        })();
+        @endif
+
         function moveSeance(id, date, heure) {
             @if(auth()->user()->role !== 'admin')
             return;
@@ -875,6 +1206,7 @@
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
                 body: JSON.stringify({
@@ -882,22 +1214,33 @@
                     heure_debut: heure
                 })
             })
-            .then(response => response.json())
-            .then(data => {
+            .then(async (response) => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    spinner.classList.add('d-none');
+                    let msg = data.error || data.message || '';
+                    if (!msg && data.errors) {
+                        msg = Object.values(data.errors).flat().join(' ');
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: response.status === 422 ? 'Conflit ou données invalides' : 'Erreur',
+                        text: msg || 'Le déplacement n’a pas pu être enregistré.',
+                        background: '#1a1a1a',
+                        color: '#fff'
+                    });
+                    return;
+                }
                 if (data.success) {
+                    spinner.classList.add('d-none');
+                    if (data.seance) {
+                        applyMoveToDom(data.seance);
+                    } else {
+                        window.location.reload();
+                    }
                     Toast.fire({
                         icon: 'success',
                         title: data.success
-                    });
-                    setTimeout(() => location.reload(), 1000); // Reload slightly later to let the toast be seen
-                } else {
-                    spinner.classList.add('d-none');
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Conflit détecté',
-                        text: data.error,
-                        background: '#1a1a1a',
-                        color: '#fff'
                     });
                 }
             })

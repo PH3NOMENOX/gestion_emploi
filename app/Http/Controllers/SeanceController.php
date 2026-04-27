@@ -13,9 +13,58 @@ use Illuminate\Http\Request;
 
 class SeanceController extends Controller
 {
+    /** Conflit / règle métier : JSON si requête calendrier AJAX, sinon redirection avec erreurs. */
+    private function rejectSeanceMutation(Request $request, string $message): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()
+            && $request->boolean('from_calendrier')
+            && auth()->user()?->role === 'admin') {
+            return response()->json(['message' => $message, 'error' => $message], 422);
+        }
+
+        return back()->withErrors([$message]);
+    }
+
+    /** Données pour carte calendrier + modale (aligné sur resources/views/admin/calendrier/index.blade.php). */
+    private function calendarSeancePayload(Seance $seance): array
+    {
+        $seance->loadMissing('groupe', 'formateur', 'salle');
+
+        Carbon::setLocale('fr');
+
+        $debut = Seance::canonicalSlotHeureDebut($seance->heure_debut);
+        $creneaux = [
+            '08:30:00' => '08h30 - 11h00',
+            '11:00:00' => '11h00 - 13h30',
+            '13:30:00' => '13h30 - 16h00',
+            '16:00:00' => '16h00 - 18h30',
+        ];
+        $creneauLabel = $creneaux[$debut] ?? $debut;
+        $jourLabel = ucfirst($seance->date_seance->translatedFormat('l d M'));
+
+        $prenom = (string) $seance->formateur->prenom;
+        $nom = (string) $seance->formateur->nom;
+
+        return [
+            'id' => $seance->id,
+            'groupe_code' => $seance->groupe->code,
+            'formateur_label' => trim($prenom.' '.$nom),
+            'formateur_nom' => $nom,
+            'formateur_initials' => mb_substr($prenom, 0, 1).mb_substr($nom, 0, 1),
+            'salle_code' => $seance->salle->code,
+            'date_seance' => $seance->date_seance->format('Y-m-d'),
+            'heure_debut' => $debut,
+            'jour_label' => $jourLabel,
+            'creneau_label' => $creneauLabel,
+        ];
+    }
+
     public function index()
     {
-        $seances = Seance::with(['groupe', 'formateur', 'salle'])->orderBy('date_seance')->orderBy('heure_debut')->get();
+        $seances = Seance::with(['groupe', 'formateur', 'salle'])
+            ->orderByDesc('date_seance')
+            ->orderByDesc('heure_debut')
+            ->get();
         $groupes = Groupe::all();
         $formateurs = Formateur::all();
         $salles = Salle::all();
@@ -37,49 +86,61 @@ class SeanceController extends Controller
         ]);
 
         $times = explode('-', $request->creneau);
-        $heure_debut = $times[0] . ':00';
-        $heure_fin = $times[1] . ':00';
+        if (count($times) < 2) {
+            return $this->rejectSeanceMutation($request, 'Créneau invalide.');
+        }
+
+        $dateSeance = Carbon::parse($request->date_seance)->toDateString();
+        $heure_debut = Seance::canonicalSlotHeureDebut($times[0].':00');
+        $heure_fin = Seance::heureFinForSlotDebut($heure_debut);
 
         // Constrainte 1: Un groupe ne peut pas avoir 2 séances sur le même créneau
         if (Seance::where('groupe_id', $request->groupe_id)
-            ->where('date_seance', $request->date_seance)
+            ->whereDate('date_seance', $dateSeance)
             ->where('heure_debut', $heure_debut)
             ->exists()) {
-            return back()->withErrors(['Ce groupe a déjà un formateur assigné à ce créneau.']);
+            return $this->rejectSeanceMutation($request, 'Ce groupe a déjà un formateur assigné à ce créneau.');
         }
 
         // Constrainte 2: Un formateur ne peut pas enseigner 2 séances sur le même créneau
         if (Seance::where('formateur_id', $request->formateur_id)
-            ->where('date_seance', $request->date_seance)
+            ->whereDate('date_seance', $dateSeance)
             ->where('heure_debut', $heure_debut)
             ->exists()) {
-            return back()->withErrors(['Le formateur est déjà occupé avec un autre groupe à ce créneau.']);
+            return $this->rejectSeanceMutation($request, 'Le formateur est déjà occupé avec un autre groupe à ce créneau.');
         }
 
-        // Constrainte 3: Une salle ne peut pas être utilisée pour 2 séances sur le même créneau
-        if (Seance::where('salle_id', $request->salle_id)
-            ->where('date_seance', $request->date_seance)
-            ->where('heure_debut', $heure_debut)
-            ->exists()) {
-            return back()->withErrors(['La salle est déjà réservée à ce créneau.']);
+        // Constrainte 3: une seule séance par salle et par créneau (même jour, même slot)
+        if (Seance::salleOccupeePourCreneau((int) $request->salle_id, $dateSeance, $heure_debut)) {
+            return $this->rejectSeanceMutation($request, 'Cette salle est déjà utilisée pour une autre séance sur ce créneau.');
         }
 
         // Constrainte 4: Limite mathématique 4 séances par jour par groupe
         $dailySessions = Seance::where('groupe_id', $request->groupe_id)
-            ->where('date_seance', $request->date_seance)
+            ->whereDate('date_seance', $dateSeance)
             ->count();
         if ($dailySessions >= 4) {
-            return back()->withErrors(['Le groupe a atteint la limite de 4 séances (10 heures) par jour.']);
+            return $this->rejectSeanceMutation($request, 'Le groupe a atteint la limite de 4 séances (10 heures) par jour.');
         }
 
-        Seance::create([
+        $seance = Seance::create([
             'groupe_id' => $request->groupe_id,
             'formateur_id' => $request->formateur_id,
             'salle_id' => $request->salle_id,
-            'date_seance' => $request->date_seance,
+            'date_seance' => $dateSeance,
             'heure_debut' => $heure_debut,
             'heure_fin' => $heure_fin,
         ]);
+        $seance->load('groupe', 'formateur', 'salle');
+
+        if ($request->expectsJson()
+            && $request->boolean('from_calendrier')
+            && auth()->user()?->role === 'admin') {
+            return response()->json([
+                'success' => 'Séance planifiée avec succès.',
+                'seance' => $this->calendarSeancePayload($seance),
+            ]);
+        }
 
         return $this->redirectAfterSeanceMutation($request, 'Séance planifiée avec succès.');
     }
@@ -101,10 +162,11 @@ class SeanceController extends Controller
             return response()->json(['occupied' => false]);
         }
 
-        $heure_debut = $times[0].':00';
+        $heure_debut = Seance::canonicalSlotHeureDebut($times[0].':00');
+        $dateSeance = Carbon::parse($validated['date_seance'])->toDateString();
 
         $query = Seance::where('salle_id', $validated['salle_id'])
-            ->where('date_seance', $validated['date_seance'])
+            ->whereDate('date_seance', $dateSeance)
             ->where('heure_debut', $heure_debut);
 
         if (! empty($validated['except_seance_id'])) {
@@ -141,34 +203,51 @@ class SeanceController extends Controller
         ]);
 
         $times = explode('-', $request->creneau);
-        $heure_debut = $times[0] . ':00';
-        $heure_fin = $times[1] . ':00';
-
-        if (Seance::where('id', '!=', $seance->id)->where('groupe_id', $request->groupe_id)->where('date_seance', $request->date_seance)->where('heure_debut', $heure_debut)->exists()) {
-            return back()->withErrors(['Ce groupe a déjà un formateur assigné pour la séance souhaitée.']);
+        if (count($times) < 2) {
+            return back()->withErrors(['Créneau invalide.']);
         }
 
-        if (Seance::where('id', '!=', $seance->id)->where('formateur_id', $request->formateur_id)->where('date_seance', $request->date_seance)->where('heure_debut', $heure_debut)->exists()) {
-            return back()->withErrors(['Le formateur est déjà occupé avec un autre groupe à ce créneau.']);
+        $dateSeance = Carbon::parse($request->date_seance)->toDateString();
+        $heure_debut = Seance::canonicalSlotHeureDebut($times[0].':00');
+        $heure_fin = Seance::heureFinForSlotDebut($heure_debut);
+
+        if (Seance::where('id', '!=', $seance->id)->where('groupe_id', $request->groupe_id)->whereDate('date_seance', $dateSeance)->where('heure_debut', $heure_debut)->exists()) {
+            return $this->rejectSeanceMutation($request, 'Ce groupe a déjà un formateur assigné pour la séance souhaitée.');
         }
 
-        if (Seance::where('id', '!=', $seance->id)->where('salle_id', $request->salle_id)->where('date_seance', $request->date_seance)->where('heure_debut', $heure_debut)->exists()) {
-            return back()->withErrors(['La salle est déjà réservée à ce créneau.']);
+        if (Seance::where('id', '!=', $seance->id)->where('formateur_id', $request->formateur_id)->whereDate('date_seance', $dateSeance)->where('heure_debut', $heure_debut)->exists()) {
+            return $this->rejectSeanceMutation($request, 'Le formateur est déjà occupé avec un autre groupe à ce créneau.');
         }
 
-        $dailySessions = Seance::where('id', '!=', $seance->id)->where('groupe_id', $request->groupe_id)->where('date_seance', $request->date_seance)->count();
+        if (Seance::salleOccupeePourCreneau((int) $request->salle_id, $dateSeance, $heure_debut, $seance->id)) {
+            return $this->rejectSeanceMutation($request, 'Cette salle est déjà utilisée pour une autre séance sur ce créneau.');
+        }
+
+        $dailySessions = Seance::where('id', '!=', $seance->id)->where('groupe_id', $request->groupe_id)->whereDate('date_seance', $dateSeance)->count();
         if ($dailySessions >= 4) {
-            return back()->withErrors(['Le groupe a atteint la limite de 4 séances (10 heures) par jour.']);
+            return $this->rejectSeanceMutation($request, 'Le groupe a atteint la limite de 4 séances (10 heures) par jour.');
         }
 
         $seance->update([
             'groupe_id' => $request->groupe_id,
             'formateur_id' => $request->formateur_id,
             'salle_id' => $request->salle_id,
-            'date_seance' => $request->date_seance,
+            'date_seance' => $dateSeance,
             'heure_debut' => $heure_debut,
             'heure_fin' => $heure_fin,
         ]);
+
+        if ($request->expectsJson()
+            && $request->boolean('from_calendrier')
+            && auth()->user()?->role === 'admin') {
+            $seance->refresh();
+            $seance->load('groupe', 'formateur', 'salle');
+
+            return response()->json([
+                'success' => 'Séance modifiée avec succès.',
+                'seance' => $this->calendarSeancePayload($seance),
+            ]);
+        }
 
         return $this->redirectAfterSeanceMutation($request, 'Séance modifiée avec succès.');
     }
@@ -200,9 +279,19 @@ class SeanceController extends Controller
         return redirect()->back()->with('success', $successMessage);
     }
 
-    public function destroy(Seance $seance)
+    public function destroy(Request $request, Seance $seance)
     {
+        $id = $seance->id;
         $seance->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Séance supprimée avec succès.',
+                'id' => $id,
+            ]);
+        }
+
         return redirect()->back()->with('success', 'Séance supprimée avec succès.');
     }
 
@@ -213,7 +302,10 @@ class SeanceController extends Controller
             'heure_debut' => 'required',
         ]);
 
-        $heure_debut = $request->heure_debut;
+        $dateSeance = Carbon::parse($request->date_seance)->toDateString();
+
+        // Aligner sur les clés de la grille (évite les séances « invisibles » si format légèrement différent)
+        $heure_debut = Seance::canonicalSlotHeureDebut($request->heure_debut);
         // Calculate heure_fin based on the 4 fixed slots logic (2h30 duration)
         $slots = [
             '08:30:00' => '11:00:00',
@@ -221,33 +313,39 @@ class SeanceController extends Controller
             '13:30:00' => '16:00:00',
             '16:00:00' => '18:30:00'
         ];
-        
-        $heure_fin = $slots[$heure_debut] ?? \Carbon\Carbon::parse($heure_debut)->addMinutes(150)->format('H:i:s');
+
+        $heure_fin = $slots[$heure_debut] ?? Carbon::parse($heure_debut)->addMinutes(150)->format('H:i:s');
 
         // Constraint checking (same as store/update)
-        if (Seance::where('id', '!=', $seance->id)->where('groupe_id', $seance->groupe_id)->where('date_seance', $request->date_seance)->where('heure_debut', $heure_debut)->exists()) {
+        if (Seance::where('id', '!=', $seance->id)->where('groupe_id', $seance->groupe_id)->where('date_seance', $dateSeance)->where('heure_debut', $heure_debut)->exists()) {
             return response()->json(['error' => 'Le groupe a déjà une séance à ce créneau.'], 422);
         }
 
-        if (Seance::where('id', '!=', $seance->id)->where('formateur_id', $seance->formateur_id)->where('date_seance', $request->date_seance)->where('heure_debut', $heure_debut)->exists()) {
+        if (Seance::where('id', '!=', $seance->id)->where('formateur_id', $seance->formateur_id)->where('date_seance', $dateSeance)->where('heure_debut', $heure_debut)->exists()) {
             return response()->json(['error' => 'Le formateur est déjà occupé à ce créneau.'], 422);
         }
 
-        if (Seance::where('id', '!=', $seance->id)->where('salle_id', $seance->salle_id)->where('date_seance', $request->date_seance)->where('heure_debut', $heure_debut)->exists()) {
-            return response()->json(['error' => 'La salle est déjà réservée à ce créneau.'], 422);
+        if (Seance::salleOccupeePourCreneau((int) $seance->salle_id, $dateSeance, $heure_debut, $seance->id)) {
+            return response()->json(['error' => 'Cette salle est déjà utilisée pour une autre séance sur ce créneau.'], 422);
         }
 
-        $dailySessions = Seance::where('id', '!=', $seance->id)->where('groupe_id', $seance->groupe_id)->where('date_seance', $request->date_seance)->count();
+        $dailySessions = Seance::where('id', '!=', $seance->id)->where('groupe_id', $seance->groupe_id)->where('date_seance', $dateSeance)->count();
         if ($dailySessions >= 4) {
             return response()->json(['error' => 'Le groupe a déjà 4 séances sur cette journée.'], 422);
         }
 
         $seance->update([
-            'date_seance' => $request->date_seance,
+            'date_seance' => $dateSeance,
             'heure_debut' => $heure_debut,
             'heure_fin' => $heure_fin
         ]);
 
-        return response()->json(['success' => 'Séance déplacée avec succès !']);
+        $seance->refresh();
+        $seance->load('groupe', 'formateur', 'salle');
+
+        return response()->json([
+            'success' => 'Séance déplacée avec succès !',
+            'seance' => $this->calendarSeancePayload($seance),
+        ]);
     }
 }

@@ -112,40 +112,43 @@
                             @csrf @method('PUT')
                             <div class="col-md-6">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Groupe</label>
-                                <select name="groupe_id" class="form-select modern-select w-100" required>
-                                    @foreach($groupes as $g)
-                                        <option value="{{ $g->id }}" {{ $seance->groupe_id == $g->id ? 'selected' : '' }}>{{ $g->code }} ({{ $g->filiere->nom }})</option>
-                                    @endforeach
-                                </select>
+                                <x-modern-select 
+                                    name="groupe_id" 
+                                    :options="$groupes->map(fn($g) => ['id' => $g->id, 'label' => $g->code . ' (' . $g->filiere->nom . ')'])"
+                                    :selected="$seance->groupe_id"
+                                    placeholder="Choisir un groupe"
+                                />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Formateur</label>
-                                <select name="formateur_id" class="form-select modern-select w-100" required>
-                                    @foreach($formateurs as $f)
-                                        <option value="{{ $f->id }}" {{ $seance->formateur_id == $f->id ? 'selected' : '' }}>{{ $f->prenom }} {{ $f->nom }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
+                                <x-modern-select 
+                                    name="formateur_id" 
+                                    :options="$formateurs->map(fn($f) => ['id' => $f->id, 'label' => $f->prenom . ' ' . $f->nom])"
+                                    :selected="$seance->formateur_id"
+                                    placeholder="Choisir un formateur"
+                                />
+ stream                            </div>
                             <div class="col-12">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Salle</label>
-                                <select name="salle_id" class="form-select modern-select w-100" required>
-                                    @foreach($salles as $s)
-                                        <option value="{{ $s->id }}" {{ $seance->salle_id == $s->id ? 'selected' : '' }}>{{ $s->code }} - {{ $s->type }}</option>
-                                    @endforeach
-                                </select>
+                                <x-modern-select 
+                                    name="salle_id" 
+                                    :options="$salles->map(fn($s) => ['id' => $s->id, 'label' => $s->code . ' - ' . $s->type])"
+                                    :selected="$seance->salle_id"
+                                    placeholder="Choisir une salle"
+                                />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Date de la séance</label>
-                                <input type="date" name="date_seance" value="{{ $seance->date_seance->format('Y-m-d') }}" class="form-control modern-select w-100" required>
+                                <input type="text" name="date_seance" value="{{ $seance->date_seance->format('Y-m-d') }}" class="form-control modern-select w-100" data-flatpickr required placeholder="Sélectionnez une date">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-muted small text-uppercase fw-bold">Créneau Horaire</label>
-                                <select name="creneau" class="form-select modern-select w-100" required>
-                                    <option value="08:30-11:00" {{ ($seance->heure_debut == '08:30:00' || $seance->heure_debut == '08:30') ? 'selected' : '' }}>Séance 1 : 08h30 – 11h00</option>
-                                    <option value="11:00-13:30" {{ ($seance->heure_debut == '11:00:00') ? 'selected' : '' }}>Séance 2 : 11h00 – 13h30</option>
-                                    <option value="13:30-16:00" {{ ($seance->heure_debut == '13:30:00') ? 'selected' : '' }}>Séance 3 : 13h30 – 16h00</option>
-                                    <option value="16:00-18:30" {{ ($seance->heure_debut == '16:00:00') ? 'selected' : '' }}>Séance 4 : 16h00 – 18h30</option>
-                                </select>
+                                <x-modern-select 
+                                    name="creneau" 
+                                    :options="[['id' => '08:30-11:00', 'label' => 'Séance 1 : 08h30 – 11h00'], ['id' => '11:00-13:30', 'label' => 'Séance 2 : 11h00 – 13h30'], ['id' => '13:30-16:00', 'label' => 'Séance 3 : 13h30 – 16h00'], ['id' => '16:00-18:30', 'label' => 'Séance 4 : 16h00 – 18h30']]"
+                                    :selected="($seance->heure_debut == '08:30:00' || $seance->heure_debut == '08:30') ? '08:30-11:00' : ($seance->heure_debut == '11:00:00' ? '11:00-13:30' : ($seance->heure_debut == '13:30:00' ? '13:30-16:00' : '16:00-18:30'))"
+                                    placeholder="Choisir un créneau"
+                                />
                             </div>
                             <div class="col-12 text-end mt-5">
                                 <button type="button" class="btn btn-outline-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">Annuler</button>
@@ -171,41 +174,42 @@
                         @csrf
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Groupe</label>
-                            <select name="groupe_id" class="form-select modern-select w-100" required>
-                                @foreach($groupes as $g)
-                                    <option value="{{ $g->id }}">{{ $g->code }} ({{ $g->filiere->nom }})</option>
-                                @endforeach
-                            </select>
+                            <x-modern-select 
+                                name="groupe_id" 
+                                :options="$groupes->map(fn($g) => ['id' => $g->id, 'label' => $g->code . ' (' . $g->filiere->nom . ')'])"
+                                placeholder="Choisir un groupe"
+                            />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Formateur</label>
-                            <select name="formateur_id" class="form-select modern-select w-100" id="modalAddFormateur" required>
-                                <option value="" disabled selected>Choisir un formateur</option>
-                                @foreach($formateurs as $f)
-                                    <option value="{{ $f->id }}" data-preferred-salle="{{ $f->salle_id }}">{{ $f->prenom }} {{ $f->nom }}</option>
-                                @endforeach
-                            </select>
+                            <x-modern-select 
+                                name="formateur_id" 
+                                id="modalAddFormateur"
+                                :options="$formateurs->map(fn($f) => ['id' => $f->id, 'label' => $f->prenom . ' ' . $f->nom, 'preferred_salle' => $f->salle_id])"
+                                placeholder="Choisir un formateur"
+                            />
                         </div>
                         <div class="col-12">
                             <label class="form-label text-muted small text-uppercase fw-bold">Salle</label>
-                            <select name="salle_id" class="form-select modern-select w-100" id="modalAddSalle" required>
-                                @foreach($salles as $s)
-                                    <option value="{{ $s->id }}">{{ $s->code }} - {{ $s->type }}</option>
-                                @endforeach
-                            </select>
+                            <x-modern-select 
+                                name="salle_id" 
+                                id="modalAddSalle"
+                                :options="$salles->map(fn($s) => ['id' => $s->id, 'label' => $s->code . ' - ' . $s->type])"
+                                placeholder="Choisir une salle"
+                            />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Date de la séance</label>
-                            <input type="date" name="date_seance" id="modalAddDate" class="form-control modern-select w-100" required>
+                            <input type="text" name="date_seance" id="modalAddDate" class="form-control modern-select w-100" data-flatpickr required placeholder="Date séance">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-muted small text-uppercase fw-bold">Créneau</label>
-                            <select name="creneau" id="modalAddCreneau" class="form-select modern-select w-100" required>
-                                <option value="08:30-11:00">Séance 1 : 08h30 – 11h00</option>
-                                <option value="11:00-13:30">Séance 2 : 11h00 – 13h30</option>
-                                <option value="13:30-16:00">Séance 3 : 13h30 – 16h00</option>
-                                <option value="16:00-18:30">Séance 4 : 16h00 – 18h30</option>
-                            </select>
+                            <x-modern-select 
+                                name="creneau" 
+                                id="modalAddCreneau"
+                                :options="[['id' => '08:30-11:00', 'label' => 'Séance 1 : 08h30 – 11h00'], ['id' => '11:00-13:30', 'label' => 'Séance 2 : 11h00 – 13h30'], ['id' => '13:30-16:00', 'label' => 'Séance 3 : 13h30 – 16h00'], ['id' => '16:00-18:30', 'label' => 'Séance 4 : 16h00 – 18h30']]"
+                                placeholder="Choisir un créneau"
+                            />
                         </div>
                         <div class="col-12 d-none" id="salleOccupationWrapSeances">
                             <div class="alert alert-warning border border-warning shadow-sm py-2 px-3 mb-0 small d-flex align-items-start gap-2" role="alert">
@@ -294,8 +298,23 @@
         })();
 
         // Smart Room Auto-fill for Seance Management
-        document.getElementById('modalAddFormateur').addEventListener('change', function() {
-            const preferredSalleId = this.options[this.selectedIndex].dataset.preferredSalle;
+        document.getElementById('modalAddFormateur').addEventListener('change', function(e) {
+            // Find the selected option in the component's data
+            const formateurId = this.value;
+            // Since this is now a hidden input, we might need a different way if we don't have access to data- attributes
+            // BUT I passed 'preferred_salle' in the options array.
+            // However, the listener is on the hidden input.
+            
+            // I'll update the script to find the formateur in the options array passed to the component
+            // Or better, I'll update the component to store raw data if needed.
+            // For now, let's assume we can fetch it or find it.
+            
+            // Actually, I can just use the component instance if I had access, but simpler:
+            // The formateurs data is available in Blade.
+            const formateursData = @json($formateurs);
+            const formateur = formateursData.find(f => f.id == formateurId);
+            const preferredSalleId = formateur ? formateur.salle_id : null;
+            
             const salleSelect = document.getElementById('modalAddSalle');
             if (preferredSalleId && preferredSalleId !== 'undefined' && salleSelect) {
                 salleSelect.value = preferredSalleId;
